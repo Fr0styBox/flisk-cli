@@ -1,1 +1,0 @@
-- `flisk connect codex` recognises a `flisk` server written as an inline table, with quotes or with dotted keys, instead of adding a second one that breaks the file (#1366).

@@ -1,1 +1,0 @@
-- When an image build fails, the retry no longer calls every failure a "transient BuildKit cache error" (#992).

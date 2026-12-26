@@ -1,1 +1,0 @@
-- The MCP `resource_run` tool rejects non-string command parts instead of silently removing them from the command (#1362).

@@ -1,1 +1,0 @@
-- `flisk mcp` answers `ping` and `tools/list` while a tool runs, and a `wait` no longer holds up other calls (#1363).
