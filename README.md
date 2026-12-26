@@ -200,6 +200,8 @@ Not sure Flisk fits? [Answer three questions](docs/fit/node-compose-5-plus.md) f
 
 <a id="try-it"></a><a id="with-your-ai-agent"></a><a id="in-your-terminal"></a><a id="build-your-app-in-one-click"></a>
 
+<a href="https://mcps.flisk.si/#flisk"><img width="380" height="200" src="https://mcps.flisk.si/card/flisk.svg" alt="Flisk CLI MCP server"></a>
+
 AI helpers are good at writing the app and bad at the setup around it: every time one rewrites a `Dockerfile`, a `Tiltfile` or an `nginx.conf` by hand, something breaks, and you pay in time and tokens to fix it. Flisk writes that setup the same way every time, so you and your helper stick to the app.
 
 <p align="center">
