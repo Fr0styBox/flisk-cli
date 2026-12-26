@@ -32,7 +32,10 @@ function mockGh({
 			return JSON.stringify({ total_count: queued });
 		}
 		if (joined.includes("status=action_required")) {
-			return JSON.stringify({ workflow_runs: runs });
+			// `gh api --slurp` prints one array of pages; without --paginate only the first page of 100 comes back.
+			const pages = [];
+			for (let i = 0; i === 0 || i < runs.length; i += 100) pages.push({ total_count: runs.length, workflow_runs: runs.slice(i, i + 100) });
+			return JSON.stringify(args.includes("--paginate") ? pages : pages.slice(0, 1));
 		}
 		if (joined.includes("/approve")) {
 			return "{}";
@@ -102,6 +105,14 @@ describe("parseArgs (#467)", () => {
 });
 
 describe("approveForkCi (#467)", () => {
+	it("approves the runs after the first 100 too", () => {
+		const runs = Array.from({ length: 130 }, (_, i) => ({ id: i + 1, name: `run ${i + 1}` }));
+		const { calls, runGh } = mockGh({ runs });
+		const res = approveForkCi({ prNumber: 451, runGh });
+		assert.equal(res.approved.length, 130);
+		assert.ok(calls.some((args) => args.join(" ").includes("/actions/runs/130/approve")));
+	});
+
 	it("approves every action_required run for the current head when no sensitive path is touched", () => {
 		const { calls, runGh } = mockGh();
 		const res = approveForkCi({ prNumber: 451, runGh });

@@ -184,13 +184,15 @@ export function approveForkCi({
 		};
 	}
 
-	const runsPayload = JSON.parse(
+	const runPages = JSON.parse(
 		runGh([
 			"api",
+			"--paginate",
+			"--slurp",
 			`repos/${repo}/actions/runs?status=action_required&head_sha=${headSha}&per_page=100`,
 		]),
 	);
-	const pendingRuns = Array.isArray(runsPayload?.workflow_runs) ? runsPayload.workflow_runs : [];
+	const pendingRuns = runPages.flatMap((page) => page?.workflow_runs ?? []);
 
 	const approved = [];
 	for (const run of pendingRuns) {
