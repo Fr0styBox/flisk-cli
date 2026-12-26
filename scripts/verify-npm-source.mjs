@@ -1,17 +1,22 @@
 #!/usr/bin/env node
 // Verify that an npm package was built from the expected commit.
 // Usage: node scripts/verify-npm-source.mjs --package @flisk-sh/flisk --version 1.4.31 --commit abc123def456
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 
 export const REGISTRY = "https://registry.npmjs.org";
 
 /** A fresh publish can take several minutes to show on the registry: 1.4.65 still answered 404 after two (#4272), 1.4.66 after five, 1.4.67 after ten. */
 export const FIND_ATTEMPTS = 90;
 export const FIND_DELAY_MS = 10_000;
+
+/** The tarball can show later than the version itself: five more minutes. */
+export const DOWNLOAD_RETRIES = 30;
+export const DOWNLOAD_DELAY_SECONDS = 10;
 
 /** The registry URL of one published version: scoped names keep "@" and encode the "/". */
 export const versionUrl = (pkg, version, registry = REGISTRY) =>
@@ -55,6 +60,28 @@ export const findTarball = async (
 	return { error };
 };
 
+/**
+ * Download the tarball, retrying while the registry's file servers catch up: 1.4.86 had its version page one second before
+ * its tarball, the single download got a 404, and the release stopped before the version bump, the tag and the release page.
+ * `--retry-all-errors` is needed because curl does not count a 404 as a temporary error.
+ */
+export const downloadTarball = (
+	url,
+	file,
+	{ retries = DOWNLOAD_RETRIES, delaySeconds = DOWNLOAD_DELAY_SECONDS } = {},
+) =>
+	promisify(execFile)("curl", [
+		"-fsSL",
+		"--retry",
+		String(retries),
+		"--retry-delay",
+		String(delaySeconds),
+		"--retry-all-errors",
+		"--output",
+		file,
+		url,
+	]);
+
 const main = async () => {
 	const args = process.argv.slice(2);
 	const flag = (name) => {
@@ -85,9 +112,7 @@ const main = async () => {
 
 		// Download and extract the tarball
 		const tarballPath = join(tempDir, "package.tgz");
-		execFileSync("curl", ["-fsSL", "--output", tarballPath, tarballUrl], {
-			stdio: "inherit",
-		});
+		await downloadTarball(tarballUrl, tarballPath);
 		execFileSync("tar", ["-xzf", tarballPath, "-C", tempDir]);
 
 		// Check for a .sourceSHA file (would be set by the build script)
