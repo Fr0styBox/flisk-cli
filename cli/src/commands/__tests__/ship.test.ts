@@ -7,6 +7,7 @@ import { SignInEndedError } from "../../utils/ship-deploy.js";
 import type { LoginDependencies } from "../login.js";
 import {
   createShipCommand,
+  parseFolder,
   parseGitHubRemote,
   planShip,
   readPublicRepository,
@@ -126,6 +127,31 @@ describe("parseGitHubRemote", () => {
   });
 });
 
+describe("parseFolder", () => {
+  it.each([
+    ["apps/web", "apps/web"],
+    ["./apps/web/", "apps/web"],
+    [" web ", "web"],
+    ["_site/v1.2-b", "_site/v1.2-b"],
+  ])("reads %j as %s", (typed, folder) => {
+    expect(parseFolder(typed)).toBe(folder);
+  });
+
+  // The list that the ship connector refuses, and what a person may type by mistake.
+  it.each(
+    ["..", "../x", "a/../b", "/etc", "$(id)", "a b", "web online and\nmore", "-x"].concat([
+      "x".repeat(201),
+      "",
+      ".",
+      "a//b",
+      ".github",
+      "apps\\web",
+    ]),
+  )("refuses %j", (typed) => {
+    expect(() => parseFolder(typed)).toThrow(expect.objectContaining({ code: "INVALID_FOLDER" }));
+  });
+});
+
 describe("readPublicRepository", () => {
   const read = (response: () => Response) =>
     readPublicRepository("octo/shop", fakes({ github: response }).fetch);
@@ -235,6 +261,7 @@ describe("planShip", () => {
 async function runJson(
   world: ShipDependencies,
   onError: (...parts: unknown[]) => void = () => {},
+  args: string[] = [],
 ): Promise<unknown> {
   const written: string[] = [];
   vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
@@ -242,7 +269,7 @@ async function runJson(
     return true;
   });
   vi.spyOn(console, "error").mockImplementation(onError);
-  await run(world, ["--json"]);
+  await run(world, ["--json", ...args]);
   return JSON.parse(written.join(""));
 }
 
@@ -280,6 +307,59 @@ it("gives the address when the keychain cannot be read", async () => {
   const world = fakes();
   world.login.store.load = async () => Promise.reject(new Error("locked"));
   expect(await run(world, ["--no-open"])).toContain(PAGE);
+});
+
+describe("flisk ship --folder", () => {
+  it("deploys that folder", async () => {
+    const world = fakes({ tokens: tokens("octo") });
+    const output = await run(world, ["--folder", "./apps/web/"]);
+    expect(world.deploy.mock.calls[0]?.[0]).toMatchObject({ folder: "apps/web" });
+    expect(output).toContain("Deploying apps/web of octo/shop...");
+    expect(output).not.toContain("App folder");
+  });
+
+  it("names no folder when none was given", async () => {
+    const world = fakes({ tokens: tokens("octo") });
+    await run(world);
+    expect(world.deploy.mock.calls[0]?.[0]).not.toHaveProperty("folder");
+  });
+
+  it("keeps the folder when the person has to sign in again", async () => {
+    const world = fakes({ tokens: tokens("octo"), isInteractive: true });
+    world.deploy.mockRejectedValueOnce(new SignInEndedError());
+    await run(world, ["--folder", "web"]);
+    expect(world.deploy.mock.calls[1]?.[0]).toMatchObject({ folder: "web" });
+  });
+
+  it("says that Ship's page does not know the folder", async () => {
+    expect(await run(fakes(), ["--no-open", "--folder", "apps/web"])).toContain(
+      "Set App folder to apps/web",
+    );
+  });
+
+  it("has the folder in the --json envelope, with the same note in its warnings", async () => {
+    const answer = await runJson(fakes(), undefined, ["--folder", "apps/web"]);
+    expect(answer).toMatchObject({
+      data: {
+        folder: "apps/web",
+        url: PAGE,
+        warnings: [expect.stringContaining("Set App folder to apps/web")],
+        deployment: null,
+      },
+    });
+  });
+
+  it("stops at a folder Ship cannot use, before it asks anybody", async () => {
+    const world = fakes({ tokens: tokens("octo") });
+    const exit = vi.spyOn(process, "exit").mockImplementation((code) => {
+      throw new Error(`exit ${code}`);
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(run(world, ["--folder", "../x"])).rejects.toThrow("exit 1");
+    expect(exit).toHaveBeenCalled();
+    expect(world.requests).toHaveLength(0);
+    expect(world.deploy).not.toHaveBeenCalled();
+  });
 });
 
 describe("flisk ship when signed in", () => {

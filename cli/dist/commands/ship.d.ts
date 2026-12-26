@@ -21,11 +21,15 @@ export interface ShipDependencies {
 }
 export interface ShipPlan {
     repository: string;
+    /** The app's folder in the repository. Left out when the person named none: Ship then uses its own choice. */
+    folder?: string;
     url: string;
     warnings: string[];
 }
 /** `owner/name` of a GitHub remote URL (https, ssh or git@), or null for any other host or shape. */
 export declare function parseGitHubRemote(remote: string): string | null;
+/** The folder the way Ship writes it: `./apps/web/` is `apps/web`. */
+export declare function parseFolder(typed: string): string;
 /**
  * Asks GitHub for the repository the way an anonymous `git clone` does, which is how Ship reads it. A plain request
  * is used instead of `git ls-remote`, because git would add the user's own credentials and show a private repository
@@ -33,6 +37,6 @@ export declare function parseGitHubRemote(remote: string): string | null;
  */
 export declare function readPublicRepository(repository: string, fetchFn: typeof fetch): Promise<PublicRepository>;
 /** Checks that Ship can read this repository, and collects what the user should know before deploying it. */
-export declare function planShip({ git, fetch: fetchFn, }: Pick<ShipDependencies, "git" | "fetch">): Promise<ShipPlan>;
+export declare function planShip({ git, fetch: fetchFn }: Pick<ShipDependencies, "git" | "fetch">, typedFolder?: string): Promise<ShipPlan>;
 export declare function createShipCommand(dependencies?: ShipDependencies): Command;
 export declare const shipCommand: Command;
