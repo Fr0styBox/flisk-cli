@@ -110,24 +110,26 @@ export async function apiGet(pathname, token, { attempts = 3, sleep = defaultSle
 	}
 }
 
-// The check runs of a commit.
+// Every entry of a GitHub list, page by page up to its total_count. GitHub gives at most 100 entries a page, and a gate on
+// page two would count as missing. The same entry can come twice when a run starts between two pages.
+async function apiGetAll(pathname, key, token, options) {
+	const all = [];
+	for (let page = 1; ; page += 1) {
+		const payload = await apiGet(`${pathname}&per_page=100&page=${page}`, token, options);
+		const entries = payload[key] ?? [];
+		all.push(...entries);
+		if (entries.length === 0 || all.length >= (payload.total_count ?? 0)) return all;
+	}
+}
+
+// The check runs of a commit, the latest attempt of each.
 export async function fetchCheckRuns(repo, sha, token, options) {
-	const payload = await apiGet(
-		`/repos/${repo}/commits/${sha}/check-runs?per_page=100`,
-		token,
-		options,
-	);
-	return payload.check_runs ?? [];
+	return apiGetAll(`/repos/${repo}/commits/${sha}/check-runs?filter=latest`, "check_runs", token, options);
 }
 
 // The workflow runs of a commit.
 export async function fetchWorkflowRuns(repo, sha, token, options) {
-	const payload = await apiGet(
-		`/repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`,
-		token,
-		options,
-	);
-	return payload.workflow_runs ?? [];
+	return apiGetAll(`/repos/${repo}/actions/runs?head_sha=${sha}`, "workflow_runs", token, options);
 }
 
 function defaultSleep(seconds) {

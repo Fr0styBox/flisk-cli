@@ -295,12 +295,14 @@ function gh(args, input) {
 }
 
 // The workflow runs of this commit, newest first, from the Actions API.
-export function fetchRuns(repo, sha) {
-  const out = gh([
+export function fetchRuns(repo, sha, runGh = gh) {
+  const out = runGh([
     "api",
+    "--paginate",
+    "--slurp",
     `repos/${repo}/actions/runs?head_sha=${sha}&event=pull_request&per_page=100`,
   ]);
-  return JSON.parse(out).workflow_runs ?? [];
+  return JSON.parse(out).flatMap((page) => page.workflow_runs ?? []);
 }
 
 // Creates the comment, or edits the bot's comment that carries MARKER. Returns the comment's URL.

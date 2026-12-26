@@ -103,6 +103,7 @@
 - [Quick start for contributors](contributing/quick-start.md): fresh clone to first passing test run
 - [Follow the recipe for your change](contributing/02-feature-recipes.md)
 - [Write CLI unit tests](contributing/08-write-cli-unit-tests.md)
+- [How `flisk logs` works inside](contributing/how-logs-work.md)
 - [Write an end-to-end test](contributing/05-write-e2e.md)
 - [Run e2e suites in a matrix](contributing/06-e2e-matrix.md)
 - [Run unit tests in a matrix](contributing/07-unit-test-matrix.md): proposed, not yet in CI

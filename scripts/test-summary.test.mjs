@@ -9,6 +9,7 @@ import {
   changedLineCoverage,
   coverageChanged,
   e2eRuns,
+  fetchRuns,
   isFailing,
   MARKER,
   parseAddedLines,
@@ -299,4 +300,14 @@ test("changedLineCoverage counts only added executable lines, and a line is cove
   assert.equal(result.covered, 2);
   assert.deepEqual(result.files, [{ file: "cli/src/a.ts", uncovered: [6] }]);
   assert.equal(changedLineCoverage(coverage, new Map()).percent, null);
+});
+
+test("the workflow runs of a commit come from every page", () => {
+  let seen = [];
+  const runGh = (args) => {
+    seen = args;
+    return JSON.stringify([{ workflow_runs: [{ id: 1 }] }, { workflow_runs: [{ id: 2 }] }]);
+  };
+  assert.deepEqual(fetchRuns("a/b", "abc", runGh).map((run) => run.id), [1, 2]);
+  assert.ok(seen.includes("--paginate") && seen.includes("--slurp"));
 });

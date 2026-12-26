@@ -19,6 +19,7 @@ const PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flisk Build: make an app from plain words</title>
 <meta name="description" content="Tell your AI what app you want. It plans the parts and gives you the exact commands to build and run it on your own computer.">
+<link rel="canonical" href="https://build.flisk.si/">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -121,12 +122,15 @@ setInterval(()=>{t.placeholder="Ask Flisk to create "+w[++i%w.length]},2800);
 </html>
 `;
 
+// mcp.flisk.sh and /about show the same page: its canonical link and this list name one address, so search engines keep one copy.
+const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://build.flisk.si/</loc></url>\n</urlset>\n`;
+
 const STATIC = {
   "/favicon.ico": ["image/x-icon", bytesOf(FAVICON_ICO_BASE64)],
   "/apple-touch-icon.png": ["image/png", bytesOf(TOUCH_PNG_BASE64)],
   "/icon-512.png": ["image/png", bytesOf(ICON_512_PNG_BASE64)],
   "/icon.svg": ["image/svg+xml", ICON_SVG],
-  "/robots.txt": ["text/plain; charset=utf-8", "User-agent: *\nAllow: /\n"],
+  "/robots.txt": ["text/plain; charset=utf-8", "User-agent: *\nAllow: /\n\nSitemap: https://build.flisk.si/sitemap.xml\n"],
   "/": ["text/html; charset=utf-8", PAGE],
   "/about": ["text/html; charset=utf-8", PAGE],
 };
@@ -151,7 +155,7 @@ const CARD_PATHS = new Set(["/.well-known/mcp-server-card.json", "/.well-known/m
 
 const app = {
   async fetch(request, env = {}) {
-    const { pathname } = new URL(request.url);
+    const { hostname, pathname } = new URL(request.url);
     if (CARD_PATHS.has(pathname) && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(request.method === "HEAD" ? null : CARD, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" } });
     }
@@ -165,7 +169,7 @@ const app = {
       return appBuilderMcpRoute(request, json);
     }
     if (pathname === "/health") return json({ ok: true });
-    const hit = STATIC[pathname];
+    const hit = pathname === "/sitemap.xml" && hostname === "build.flisk.si" ? ["application/xml; charset=utf-8", SITEMAP] : STATIC[pathname];
     if (hit && (request.method === "GET" || request.method === "HEAD")) {
       // The page changes with each deploy: never let a returning visitor keep yesterday's version. The icons do not change, so they keep their day.
       const cache = hit[0].startsWith("text/html") ? "no-cache" : "public, max-age=86400";

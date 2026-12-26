@@ -52,9 +52,10 @@ function gateway(answers: Record<string, Answer[]>) {
   const waits: number[] = [];
   const onApprovalNeeded = vi.fn(async () => {});
   const onStarted = vi.fn();
-  const deploy = () =>
+  const deploy = (folder?: string) =>
     deployWithShip({
       repository: "octo/shop",
+      ...(folder ? { folder } : {}),
       accessToken: "fat_secret",
       fetch: fetchFn as unknown as typeof fetch,
       wait: async (milliseconds) => {
@@ -83,6 +84,20 @@ describe("deployWithShip", () => {
     expect(world.calls).toContainEqual({ action: "outcome", args: "p1" });
     expect(world.calls.at(-1)).toEqual({ action: "deployment", args: { id: "new" } });
     expect(world.waits).toEqual([10_000, 10_000, 10_000, 10_000]);
+  });
+
+  it("sends the folder of the app with the deploy", async () => {
+    const world = gateway({
+      projects: [data([]), data([shop("new")])],
+      deploy: [PENDING],
+      outcome: [DONE],
+      deployment: [LIVE],
+    });
+    await world.deploy("apps/web");
+    expect(world.calls.find(({ action }) => action === "deploy")?.args).toEqual({
+      repo: "octo/shop",
+      folder: "apps/web",
+    });
   });
 
   it("goes on after a few checks that got no answer", async () => {

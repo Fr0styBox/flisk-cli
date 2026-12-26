@@ -189,7 +189,7 @@ const notApproved = () => shipError("NOT_APPROVED", "Nobody approved the deploy 
     "Run `flisk ship` again and approve it in the browser",
 ]);
 export async function deployWithShip(options) {
-    const { repository, wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)), } = options;
+    const { repository, folder, wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)), } = options;
     const { callShip, readOutcome } = connectToGateway(options);
     const before = await findProjects(callShip, repository);
     if (before.some(({ status }) => status === "queued" || status === "running")) {
@@ -198,7 +198,10 @@ export async function deployWithShip(options) {
             PROJECT_PAGE,
         ]);
     }
-    const asked = await callShip("deploy", { repo: repository });
+    const asked = await callShip("deploy", {
+        repo: repository,
+        ...(folder ? { folder } : {}),
+    });
     const request = isObject(asked.pending) ? textOf(asked.pending.id) : "";
     if (!request) {
         throw shipError("SHIP_REFUSED", "Ship did not accept the deploy", [PROJECT_PAGE]);

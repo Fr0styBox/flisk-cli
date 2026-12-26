@@ -65,6 +65,7 @@ Live: https://shop.flisk.sh/
 - Every deploy needs a yes on `account.flisk.si`, because the gateway runs a write only after the person approves it there. The CLI asks the gateway what happened to its request ([connectors ADR 0154](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0154-an-agent-learns-what-happened-to-its-change.md)), so it shows at once why Ship refused a deploy, or that the person refused it. The gateway drops a request after 10 minutes.
 - It checks progress at most every 10 seconds. If the deploy fails, it prints the last log lines and exits with an error.
 - `--json` prints the result of the deploy in `data.deployment`, which is `null` when nobody is signed in. `--json` and `--no-open` open no browser; the address to approve is printed, with `--json` on stderr.
+- `--folder <path>` names the app's folder in a repository that holds several apps. The CLI checks it by the connector's rule and sends it with the deploy ([connectors ADR 0162](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0162-a-deploy-names-the-apps-folder.md)). Without it, Ship uses the folder it saved for the project, or looks for the app. Ship's page takes no folder in its address, so without a sign-in the CLI says to set it there.
 - `flisk mcp` gets no ship tool. Agents use the `ship` connector, which has its own approval.
 
 ## Naming

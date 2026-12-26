@@ -31,6 +31,8 @@ export interface Deployment {
 
 export interface ShipDeployOptions {
   repository: string;
+  /** The app's folder in the repository. Without it Ship uses the one it saved for the project, or looks for the app. */
+  folder?: string;
   accessToken: string;
   onApprovalNeeded: (url: string) => Promise<void>;
   onStarted: () => void;
@@ -252,6 +254,7 @@ const notApproved = () =>
 export async function deployWithShip(options: ShipDeployOptions): Promise<Deployment> {
   const {
     repository,
+    folder,
     wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
   } = options;
   const { callShip, readOutcome } = connectToGateway(options);
@@ -263,7 +266,10 @@ export async function deployWithShip(options: ShipDeployOptions): Promise<Deploy
       PROJECT_PAGE,
     ]);
   }
-  const asked = await callShip("deploy", { repo: repository });
+  const asked = await callShip("deploy", {
+    repo: repository,
+    ...(folder ? { folder } : {}),
+  });
   const request = isObject(asked.pending) ? textOf(asked.pending.id) : "";
   if (!request) {
     throw shipError("SHIP_REFUSED", "Ship did not accept the deploy", [PROJECT_PAGE]);

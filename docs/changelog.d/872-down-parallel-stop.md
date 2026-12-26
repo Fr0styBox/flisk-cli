@@ -1,1 +1,0 @@
-- When `tilt down` fails, `flisk down` now stops the containers of all stacks at the same time, not one stack after another. `flisk down --prune-networks --dry-run` asks Docker twice, however many networks there are (#872).

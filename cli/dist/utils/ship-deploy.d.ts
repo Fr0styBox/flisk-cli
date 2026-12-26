@@ -7,6 +7,8 @@ export interface Deployment {
 }
 export interface ShipDeployOptions {
     repository: string;
+    /** The app's folder in the repository. Without it Ship uses the one it saved for the project, or looks for the app. */
+    folder?: string;
     accessToken: string;
     onApprovalNeeded: (url: string) => Promise<void>;
     onStarted: () => void;

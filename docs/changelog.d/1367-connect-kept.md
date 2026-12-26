@@ -1,1 +1,0 @@
-- `flisk connect` says that Flisk is not connected when it keeps a `flisk` entry that starts something else, and `--json` has `connected: false` (#1367).

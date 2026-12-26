@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
 	apiGet,
+	fetchCheckRuns,
+	fetchWorkflowRuns,
 	gateStates,
 	latestAttempt,
 	neverReporting,
@@ -241,4 +243,39 @@ test("a server error is retried and a client error is not", async () => {
 	} finally {
 		globalThis.fetch = original;
 	}
+});
+
+// Serves `total` entries the way GitHub does: at most 100 a page, with the count of all of them.
+async function withPages(key, entries, work) {
+	const original = globalThis.fetch;
+	const asked = [];
+	globalThis.fetch = async (url) => {
+		const query = new URL(url).searchParams;
+		const page = Number(query.get("page") ?? 1);
+		asked.push(page);
+		const slice = entries.slice((page - 1) * 100, page * 100);
+		return { ok: true, status: 200, json: async () => ({ total_count: entries.length, [key]: slice }) };
+	};
+	try {
+		return { result: await work(), asked };
+	} finally {
+		globalThis.fetch = original;
+	}
+}
+
+test("a gate that failed on the second page of check runs is seen", async () => {
+	const others = Array.from({ length: 100 }, (_, i) => checkRun(`job ${i}`, "completed", "success", "2026-10-21T10:00:00Z", i));
+	const entries = [...others, checkRun("e2e-examples", "completed", "failure", "2026-10-21T10:00:00Z", 200)];
+	const { result, asked } = await withPages("check_runs", entries, () => fetchCheckRuns("a/b", "abc", "t"));
+	assert.deepEqual(asked, [1, 2]);
+	assert.equal(gateStates(result, ["e2e-examples"])[0].state, "failed");
+});
+
+test("the workflow runs of a commit are read to the last page, and one page is read once", async () => {
+	const runs = Array.from({ length: 201 }, (_, i) => ({ id: i }));
+	const many = await withPages("workflow_runs", runs, () => fetchWorkflowRuns("a/b", "abc", "t"));
+	assert.equal(many.result.length, 201);
+	assert.deepEqual(many.asked, [1, 2, 3]);
+	const few = await withPages("workflow_runs", runs.slice(0, 100), () => fetchWorkflowRuns("a/b", "abc", "t"));
+	assert.deepEqual(few.asked, [1]);
 });

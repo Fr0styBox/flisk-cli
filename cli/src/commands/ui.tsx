@@ -8,6 +8,7 @@ import { TABS } from "../components/TabBar.js";
 import {
   createTUITheme,
   fitTuiSegments,
+  fitTuiText,
   TUIThemeContext,
   type TuiTextSegment,
   useTUITheme,
@@ -786,6 +787,7 @@ export const TUIApp: React.FC<{ animated?: boolean }> = ({ animated = true }) =>
 
   const showSidebar = terminalWidth > 100;
   const mainPanelWidth = showSidebar ? terminalWidth - 45 : terminalWidth - 4;
+  const topBarWidth = Math.max(1, terminalWidth - 2);
   const footerInnerWidth = Math.max(1, terminalWidth - (theme.ascii ? 2 : 4));
   const inStackCount = services.filter((s: DiscoveredResource) => s.stack).length;
   const noStackCount = services.filter((s: DiscoveredResource) => !s.stack).length;
@@ -870,47 +872,78 @@ export const TUIApp: React.FC<{ animated?: boolean }> = ({ animated = true }) =>
     eventSnapshot,
   };
 
+  const searchBarSegments: TuiTextSegment[] = fitTuiSegments(
+    [
+      { text: `Search: ${searchQuery}_`, color: theme.warning },
+      ...(searchStatus ? [{ text: `   ${searchStatus.summary}`, color: theme.muted }] : []),
+    ],
+    topBarWidth,
+    theme.ascii,
+  );
+  const helpHintText = fitTuiText(
+    createHelpHint(
+      activeTab,
+      selectedStackData?.stack.name ?? null,
+      selectedServiceData?.service.name ?? null,
+      showEnabledOnly,
+      theme.ascii,
+    ),
+    topBarWidth,
+    theme.ascii,
+  );
+  const topBarWrap = theme.ascii ? undefined : ("truncate-end" as const);
+
   return (
     <Box flexDirection="column" minHeight={ttyStdout.rows || 24}>
       {header}
 
       {isSearching && (
         <Box paddingX={1} height={1} flexShrink={0}>
-          <Text color={theme.warning}>Search: {searchQuery}_</Text>
-          {searchStatus && (
-            <Text
-              color={theme.muted}
-              dimColor={theme.dimMuted}
-              bold={theme.boldMuted}
-            >{`   ${searchStatus.summary}`}</Text>
-          )}
+          <Text wrap={topBarWrap}>
+            {searchBarSegments.map((segment, index) => (
+              <Text
+                // biome-ignore lint/suspicious/noArrayIndexKey: static ordered search bar segments
+                key={index}
+                color={segment.color}
+                dimColor={index > 0 ? theme.dimMuted : undefined}
+                bold={index > 0 ? theme.boldMuted : undefined}
+              >
+                {segment.text}
+              </Text>
+            ))}
+          </Text>
         </Box>
       )}
 
       {searchStatus?.emptyMessage && (
         <Box paddingX={1} height={1} flexShrink={0}>
-          <Text color={theme.muted}>{searchStatus.emptyMessage}</Text>
+          <Text color={theme.muted} wrap={topBarWrap}>
+            {fitTuiText(searchStatus.emptyMessage, topBarWidth, theme.ascii)}
+          </Text>
         </Box>
       )}
 
       {!isSearching && message && (
-        <Box paddingX={1} height={1}>
-          <Text color={theme.accent}>
-            {theme.bannerStart} {message} {theme.bannerEnd}
+        <Box paddingX={1} height={1} flexShrink={0}>
+          <Text color={theme.accent} wrap={topBarWrap}>
+            {fitTuiText(
+              `${theme.bannerStart} ${message} ${theme.bannerEnd}`,
+              topBarWidth,
+              theme.ascii,
+            )}
           </Text>
         </Box>
       )}
 
       {!isSearching && !message && showTooltips && !showHelp && (
-        <Box paddingX={1} height={1}>
-          <Text color={theme.muted} dimColor={theme.dimMuted} bold={theme.boldMuted}>
-            {createHelpHint(
-              activeTab,
-              selectedStackData?.stack.name ?? null,
-              selectedServiceData?.service.name ?? null,
-              showEnabledOnly,
-              theme.ascii,
-            )}
+        <Box paddingX={1} height={1} flexShrink={0}>
+          <Text
+            color={theme.muted}
+            dimColor={theme.dimMuted}
+            bold={theme.boldMuted}
+            wrap={topBarWrap}
+          >
+            {helpHintText}
           </Text>
         </Box>
       )}

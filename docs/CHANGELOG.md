@@ -4,6 +4,31 @@ Notable changes to the `flisk` CLI. Versions match [npm](https://www.npmjs.com/p
 
 ## Unreleased
 
+## 1.4.97 (2026-12-26)
+
+- `flisk resource <name> --type sdk` says when the package is missing from `workspaces` in `package.json`, because services cannot import it until it is there (#1010).
+- A folder with its own `.flisk/project.json` inside a project is no longer part of that project, so `flisk project swarm` inside a project does not add its services to yours. To keep such a folder, name it in `discovery.paths` (`swarm/*`); folders that `repos` clones into stay included (#118).
+- The MCP `resource_run` tool rejects non-string command parts instead of silently removing them from the command (#1362).
+- `flisk mcp` answers `ping` and `tools/list` while a tool runs, and a `wait` no longer holds up other calls (#1363).
+- `flisk mcp` accepts JSON-RPC batches in a session that uses protocol version 2025-03-26 (#1364).
+- `flisk mcp` no longer replies to JSON-RPC notifications or runs tools called without a request id (#1365).
+- `flisk connect codex` recognises a `flisk` server written as an inline table, with quotes or with dotted keys, instead of adding a second one that breaks the file (#1366).
+- `flisk connect` says that Flisk is not connected when it keeps a `flisk` entry that starts something else, and `--json` has `connected: false` (#1367).
+- `flisk connect` reports an entry or skill as `unchanged` when only its key order or line endings differ (#1368).
+- `flisk connect` reads a config file that starts with a byte order mark (#1369).
+- `project_info` returns a `NOT_IN_PROJECT` error outside a Flisk project instead of listing unrelated running projects (#1373).
+- `flisk mcp check` reads every page of a tool or prompt list, so tools after the first page are checked too (#1374).
+- A failed `flisk up --json` or `flisk down --json` with nothing to report has `data: null`, as in every other command. It was `{"ok":false}` (#177).
+- With `--json`, an error is one plain line on stderr, without the emoji and the Suggestions block. `flisk stack --json` no longer draws its screen there (#177, #541).
+- `flisk up <stack>` with an unknown stack exits 2, as an unknown `--only` name already did (#177).
+- Every `flisk mcp` tool now declares the shape of its result (`outputSchema`), so an agent knows the fields of `status` or `doctor` before it calls them. A result that could not be read as JSON now has the same `schemaVersion`, `data` and `errors` as the others (#302).
+- `flisk config verify --quiet` prints nothing when all files are in sync, and only what is wrong otherwise (#331).
+- While `flisk up` or `flisk wait` waits for unhealthy containers, it asks Docker at most twice every 2 seconds, not twice per container, and no longer blocks the progress output meanwhile (#869).
+- When `tilt down` fails, `flisk down` now stops the containers of all stacks at the same time, not one stack after another. `flisk down --prune-networks --dry-run` asks Docker twice, however many networks there are (#872).
+- `flisk mcp` keeps at most 10 million characters of what a command prints and says when it cut some, no longer breaks a letter such as `é` in two, and gives `down` 10 minutes instead of 2 before it stops it (#889).
+- When an image build fails, the retry no longer calls every failure a "transient BuildKit cache error" (#992).
+- In a project that still has the old `.tdk` folder, `flisk status` and the other commands now name that folder and say how to move it to `.flisk`. Before, they said that there is no project and suggested creating a new one.
+
 ## 1.4.96 (2026-12-26)
 
 - The MCP `resource_restart` tool rejects negative, non-finite, and non-number `waitSeconds` before restarting instead of silently defaulting or clamping them (#1371).

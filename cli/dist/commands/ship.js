@@ -39,6 +39,22 @@ export function parseGitHubRemote(remote) {
         ? name
         : null;
 }
+/** The rule of the ship connector (connectors ADR 0162), so nobody signs in for a folder it would refuse. */
+const FOLDER = /^[A-Za-z0-9_][A-Za-z0-9._-]*(\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/;
+const MAX_FOLDER_LENGTH = 200;
+/** The folder the way Ship writes it: `./apps/web/` is `apps/web`. */
+export function parseFolder(typed) {
+    const folder = typed.trim().replace(/^\.\//, "").replace(/\/$/, "");
+    if (typed.length > MAX_FOLDER_LENGTH || !FOLDER.test(folder)) {
+        throw new JsonCommandError("INVALID_FOLDER", "--folder is not a folder that Ship can use", [
+            "Write it from the top of the repository, like `--folder apps/web`",
+            "Letters, digits, dots, - and _ work, and a name cannot start with a dot or -",
+            "Leave --folder out and Ship uses the folder it saved for the project, or looks for the app",
+            "To go back to the top folder, empty App folder on the project at https://ship.flisk.si",
+        ]);
+    }
+    return folder;
+}
 /**
  * Asks GitHub for the repository the way an anonymous `git clone` does, which is how Ship reads it. A plain request
  * is used instead of `git ls-remote`, because git would add the user's own credentials and show a private repository
@@ -117,7 +133,8 @@ async function readRepository(git) {
     return repository;
 }
 /** Checks that Ship can read this repository, and collects what the user should know before deploying it. */
-export async function planShip({ git, fetch: fetchFn, }) {
+export async function planShip({ git, fetch: fetchFn }, typedFolder) {
+    const folder = typedFolder === undefined ? undefined : parseFolder(typedFolder);
     const repository = await readRepository(git);
     const [published, isBusy, localCommit, changes] = await Promise.all([
         readPublicRepository(repository, fetchFn),
@@ -149,7 +166,12 @@ export async function planShip({ git, fetch: fetchFn, }) {
     if (changes) {
         warnings.push("You have changes that are not committed. They will not go online.");
     }
-    return { repository, url: `${SHIP_ORIGIN}/?repo=${repository}`, warnings };
+    return {
+        repository,
+        ...(folder ? { folder } : {}),
+        url: `${SHIP_ORIGIN}/?repo=${repository}`,
+        warnings,
+    };
 }
 /** The saved sign-in, renewed when it would end too soon. Null when nobody is signed in any more. */
 async function readSignIn({ login: { store, endSignIn }, refresh, }) {
@@ -186,9 +208,10 @@ async function readSignIn({ login: { store, endSignIn }, refresh, }) {
     return renewed;
 }
 /** Deploys for a person who is signed in, and says what happens on the way. */
-async function deploy({ repository }, tokens, canOpen, dependencies) {
+async function deploy({ repository, folder }, tokens, canOpen, dependencies) {
     return await dependencies.deploy({
         repository,
+        ...(folder ? { folder } : {}),
         accessToken: tokens.accessToken,
         onApprovalNeeded: async (url) => {
             const isOpened = canOpen && (await dependencies.open(url));
@@ -197,13 +220,19 @@ async function deploy({ repository }, tokens, canOpen, dependencies) {
                 : `Open this address and approve it: ${url}`);
             console.log(chalk.gray("Waiting for your approval..."));
         },
-        onStarted: () => console.log(`Deploying ${repository}...`),
+        onStarted: () => console.log(`Deploying ${folder ? `${folder} of ` : ""}${repository}...`),
     });
 }
 /** Shown before anything is approved: the person decides with these in view. */
-function showWarnings({ warnings }) {
+function showWarnings(warnings) {
     for (const warning of warnings)
         console.log(chalk.yellow(`Warning: ${warning}`));
+}
+/** Ship's page takes only the repository from its address, so the person has to set the folder there. */
+function warnAboutPage({ folder }) {
+    return folder
+        ? [`Ship's page does not know your --folder. Set App folder to ${folder} on the project there.`]
+        : [];
 }
 async function openShipPage(url, canOpen, { open }) {
     if (!canOpen) {
@@ -215,9 +244,11 @@ async function openShipPage(url, canOpen, { open }) {
         : chalk.yellow(`Could not open a browser. Open ${url} yourself and press Deploy.`));
 }
 async function shipForHumans(options, dependencies) {
-    const plan = await planShip(dependencies);
+    const plan = await planShip(dependencies, options.folder);
     showStep(`Repository: ${plan.repository}`);
-    showWarnings(plan);
+    if (plan.folder)
+        showStep(`Folder: ${plan.folder}`);
+    showWarnings(plan.warnings);
     const signInFirst = async () => {
         showSignedIn(await login(options.open, dependencies.login));
         return await dependencies.login.store.load();
@@ -226,6 +257,7 @@ async function shipForHumans(options, dependencies) {
     const tokens = (await readSignIn(dependencies)) ?? (canSignIn ? await signInFirst() : null);
     if (!tokens) {
         await openShipPage(plan.url, options.open, dependencies);
+        showWarnings(warnAboutPage(plan));
         return;
     }
     const deployment = await deploy(plan, tokens, options.open, dependencies).catch(async (error) => {
@@ -240,26 +272,32 @@ async function shipForHumans(options, dependencies) {
     });
     console.log(chalk.green(`Live: ${deployment.url}`));
 }
-async function shipForMachines(dependencies) {
-    const plan = await planShip(dependencies);
+async function shipForMachines({ folder }, dependencies) {
+    const plan = await planShip(dependencies, folder);
     // On stderr, like everything a person reads in a --json run.
-    showWarnings(plan);
+    showWarnings(plan.warnings);
     const tokens = await readSignIn(dependencies);
-    const deployment = tokens ? await deploy(plan, tokens, false, dependencies) : null;
-    return { data: { ...plan, deployment } };
+    if (!tokens) {
+        const more = warnAboutPage(plan);
+        showWarnings(more);
+        return { data: { ...plan, warnings: [...plan.warnings, ...more], deployment: null } };
+    }
+    return { data: { ...plan, deployment: await deploy(plan, tokens, false, dependencies) } };
 }
 export function createShipCommand(dependencies = defaultDependencies) {
     return new Command("ship")
         .description("Put this project's public GitHub repository online with ship.flisk.si (beta)")
+        .option("--folder <path>", "The app's folder in the repository, like apps/web, when it holds several apps")
         .option("--no-open", "Print the address without opening a browser")
         .option("--json", "Print one JSON envelope on stdout; implies --no-open", false)
         .addHelpText("after", "\nSigns you in when needed, then waits for your yes in the browser. Nothing goes online before that." +
         "\nWithout a sign-in, a script gets the address of the page on ship.flisk.si instead." +
         "\nShip reads the default branch on GitHub, not the files on this computer." +
-        "\n\nExamples:\n  flisk ship\n  flisk ship --no-open\n  flisk ship --json")
+        "\nShip remembers --folder: later deploys of the project use it too, until you name another or empty App folder on ship.flisk.si." +
+        "\n\nExamples:\n  flisk ship\n  flisk ship --folder apps/web\n  flisk ship --no-open\n  flisk ship --json")
         .action(async (options) => {
         if (options.json) {
-            await runJsonCommand("SHIP_FAILED", "flisk ship", () => shipForMachines(dependencies));
+            await runJsonCommand("SHIP_FAILED", "flisk ship", () => shipForMachines(options, dependencies));
             return;
         }
         await runCommand(() => shipForHumans(options, dependencies));

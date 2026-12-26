@@ -1,1 +1,0 @@
-- Every `flisk mcp` tool now declares the shape of its result (`outputSchema`), so an agent knows the fields of `status` or `doctor` before it calls them. A result that could not be read as JSON now has the same `schemaVersion`, `data` and `errors` as the others (#302).
