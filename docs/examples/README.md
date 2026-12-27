@@ -149,7 +149,7 @@ These are not from a starter repository. They are short patterns that use only f
 
 ### Workers with replicas
 
-`"replicas": 3` runs three copies of the worker. A worker must enable `nats`. The worker lists `media-migrator` in `dependsOn`, so the migrations finish before any copy starts.
+`"replicas": 3` runs three copies of the worker. This one reads its jobs from NATS, so it enables `nats`. The worker lists `media-migrator` in `dependsOn`, so the migrations finish before any copy starts.
 
 ```json
 {

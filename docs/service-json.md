@@ -56,7 +56,7 @@ A frontend normally uses a port in the `3000`–`3999` range. `framework` is opt
 }
 ```
 
-A worker is a background process that reads from NATS. The service schema requires `featuresEnabled` to contain `"nats"` for a worker. Change `appName`, `stack`, `queueGroup`, and `subjects` to match your own service. The `nats` block is optional and sets the queue group and the subjects the worker subscribes to; see the `nats` field under [Configuration, secrets, and integrations](#configuration-secrets-and-integrations) and the [resource features guide](resource-features.md).
+A worker is a background process. A worker without a `command` must have `featuresEnabled`; the list may be empty, and that is what `flisk resource <name> --type worker` writes. Add `"nats"` when the worker reads its jobs from NATS, as in this example. Change `appName`, `stack`, `queueGroup`, and `subjects` to match your own service. The `nats` block is optional and sets the queue group and the subjects the worker subscribes to; see the `nats` field under [Configuration, secrets, and integrations](#configuration-secrets-and-integrations) and the [resource features guide](resource-features.md).
 
 ```json
 {
@@ -133,7 +133,7 @@ Both variables are available to `${...}` expansion (including `${VAR:-default}`)
 
 For a local process, `port`, `healthCheckPath`, `dependsOn` and `restart: "no"` keep their meaning, without the container port ranges.
 
-`appType` determines more than the label shown in the UI. It selects the generator and validation rules. A `worker` must declare the `nats` feature, while `bring-your-own` resources need a `Dockerfile` or `image` and do not receive an application scaffold. A `database` resource declares the project's Postgres: it needs `"framework": "postgres"` and has no `port`, `command`, `image` or `dockerfile` (see [the example below](#example-postgres-then-a-migrator-then-an-api)).
+`appType` determines more than the label shown in the UI. It selects the generator and validation rules. A `worker` without a `command` must have `featuresEnabled`, which may be an empty list, while `bring-your-own` resources need a `Dockerfile` or `image` and do not receive an application scaffold. A `database` resource declares the project's Postgres: it needs `"framework": "postgres"` and has no `port`, `command`, `image` or `dockerfile` (see [the example below](#example-postgres-then-a-migrator-then-an-api)).
 
 ## Ports, runtimes, and providers
 

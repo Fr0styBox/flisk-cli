@@ -50,7 +50,7 @@ The kind of service. It picks the generators that run and the checks that apply.
 | `database` | The project's Postgres, declared as a resource |
 | `bring-your-own` | Your own `Dockerfile` or `image` (see [byo.md](byo.md)) |
 
-A `worker` must list `nats` in `featuresEnabled`. Workers have no HTTP server, so they get no Traefik route and no HTTP health check.
+A `worker` without a `command` must have `featuresEnabled`, which may be an empty list. Add `nats` when it reads its jobs from NATS. Workers have no HTTP server, so they get no Traefik route and no HTTP health check.
 
 #### `stack`
 
