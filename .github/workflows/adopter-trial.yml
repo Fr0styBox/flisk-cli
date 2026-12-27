@@ -71,11 +71,15 @@ jobs:
 
       # The project's own setup (its README): copy the template, then let its script fill in random values. The values
       # live only in this disposable stack. Its error reports go to its maintainers by default, so they are switched off.
+      # Its skill-sync job asks GitHub's API for the newest commit of its skills repository, without a token. GitHub allows 60
+      # of those requests an hour per address and the runners share addresses, so a run failed on it. With a full commit it
+      # does not ask; this is the commit its own e2e workflow uses.
       - name: Prepare the environment
         working-directory: adopter
         run: |
           sed 's/^SENTRY_DISABLED=.*/SENTRY_DISABLED=true/' .env.example > .env
           grep -qx 'SENTRY_DISABLED=true' .env
+          echo "MIKE_SKILLS_REF=ce62e6a2d3f47e1d3567a4f2edc61898cfe9e78a" >> .env
           bash scripts/generate-secrets.sh
 
       - name: Run Flisk Import
