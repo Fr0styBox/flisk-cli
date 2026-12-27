@@ -4,6 +4,10 @@ Notable changes to the `flisk` CLI. Versions match [npm](https://www.npmjs.com/p
 
 ## Unreleased
 
+## 1.4.99 (2026-12-27)
+
+- New: opt-in telemetry, off by default. `flisk up` asks once, after a stack has been healthy, if you want to share one number a week: how many projects had a healthy stack. `flisk telemetry` shows it and turns it on or off.
+
 ## 1.4.98 (2026-12-27)
 
 - Cancelling an MCP `wait`, `status`, `config_verify`, or `stack_assign` call now stops its underlying CLI process immediately instead of letting it keep running (#1370).
