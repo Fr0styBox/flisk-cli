@@ -1,1 +1,0 @@
-- `flisk import` keeps a Compose `build.target`: it is written to `service.json` as the new `buildTarget` field, and Flisk builds that Dockerfile stage instead of the last one. An import also no longer loses the `dockerfile` of a service that names a target.
