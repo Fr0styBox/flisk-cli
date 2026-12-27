@@ -11,7 +11,7 @@ import { classifyDockerStartupError, DOCKER_RUN_FAILED_EXIT, dockerPortHolder, d
 import { prepareJobRun, recordJobExit } from "./jobs.js";
 import { pipeServiceStreams } from "./output.js";
 import { DEFAULT_REPROBE_INTERVAL_MS, DEFAULT_REPROBE_RETRIES, dependencyWaves, detachesServices, resolvePlanLateValues, } from "./plan.js";
-import { DEFAULT_READY_TIMEOUT_MS, isChildRunning, missingProgramNote, notReadyReason, hasReadinessSignal, probeServiceReady, reprobeFailureReason, sleep, startFailureReason, waitForServiceReady, } from "./ready.js";
+import { DEFAULT_READY_TIMEOUT_MS, hasReadinessSignal, isChildRunning, missingProgramNote, notReadyReason, probeServiceReady, reprobeFailureReason, sleep, startFailureReason, waitForServiceReady, } from "./ready.js";
 import { isQuietAfterStartupError, isStartupErrorLine, STARTUP_ERROR_QUIET_MS, STARTUP_ERROR_REASON, } from "./startup-error.js";
 import { nativeControlDir, nativeLogPath, nativeRunStatePath, runServicesRecord, writeNativeRunState, } from "./state.js";
 import { restartSupervisedService, shellInvocation, stopProcessGroup, watchRestartRequests, } from "./supervision.js";
