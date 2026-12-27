@@ -18,7 +18,7 @@
     },
     "cli": {
       "name": "flisk-cli-internal",
-      "version": "1.4.99",
+      "version": "1.4.100",
       "bin": {
         "flisk": "bin/flisk.js",
       },
