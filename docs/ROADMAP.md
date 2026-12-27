@@ -9,7 +9,8 @@ This page says what Flisk intends to do and not do over the next 12 months. It i
 - **Windows and WSL2 support.** Keep the Windows and WSL2 smoke tests green and fix platform-specific gaps as they are reported (`windows` label).
 - **Supply-chain hardening.** Keep signed release checksums, pinned GitHub Actions, pinned Docker base images, and the CodeQL, Semgrep, Trivy and OSV-Scanner checks running on every pull request.
 - **Documentation kept current.** Fix documentation defects as they are found, and keep the cheat sheet, configuration reference and generated-file docs in line with the current release.
-- **More maintainers.** Add at least one more maintainer, following [GOVERNANCE.md](project/GOVERNANCE.md), so that the project does not depend on two people.
+- **A first run that works.** By 15 January 2027, 4 of 5 people new to Flisk reach a healthy stack without help. The next big launch of the CLI waits for this result, not for a date.
+- **More maintainers.** Add at least one more maintainer by 31 January 2027, following [GOVERNANCE.md](project/GOVERNANCE.md), so that the project does not depend on two people.
 
 ## Not planned
 

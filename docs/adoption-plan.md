@@ -1,5 +1,17 @@
 # Plan: get public repos to adopt Flisk (`service.json`)
 
+## Targets (reset on 2026-12-27)
+
+| Target | By |
+|---|---|
+| **3 public repos in total** outside `flisk-sh` that merged Flisk (1 today), from about 10 new requests | 31 March 2027 |
+
+The first target, 10 repos by 25 November 2026, was missed: by 27 December, 5 projects had been asked, 1 merged, 1 was open and 3 had closed the request. At that rate, 10 merges need about 50 requests.
+
+Taking 1% of Docker Compose's market share is no longer a target. If 5 requests bring no merge, we change the offer before we send more. Weekly use matters more than merged files, so the [north star](https://github.com/flisk-sh/.github/blob/main/docs/NORTH_STAR.md) comes first.
+
+The sections below are the plan as decided on 2026-11-01. Where they name other numbers or dates, the table above wins.
+
 Status on 2026-11-01 (see *Progress* below): **1 merged** ([biolend83/tubehaus#40](https://github.com/biolend83/tubehaus/pull/40), Flisk as an option next to Compose), **1 open** ([dilolabs/nosia#386](https://github.com/dilolabs/nosia/pull/386)), 8 more in preparation toward 10.
 
 ## Decisions (Zachman, answered 2026-11-01)
