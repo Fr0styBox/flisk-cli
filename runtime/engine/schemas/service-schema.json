@@ -488,6 +488,11 @@
       "type": "array",
       "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$" }
     },
+    "buildTarget": {
+      "description": "Dockerfile stage to build for a bring-your-own resource built from its Dockerfile (Compose build.target), such as dev. Without it the last stage is built.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
     "buildArgs": {
       "description": "Build arguments for a bring-your-own resource built from its Dockerfile (Compose build.args): NAME to a string, which may use Compose variables such as ${NODE_VERSION:-22}.",
       "type": "object",

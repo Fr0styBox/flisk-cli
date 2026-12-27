@@ -4,7 +4,7 @@
 More Compose settings that imported stacks use (open-mercato, any-sync-dockercompose, wger-project/docker, labsai/EDDI):
 
 - `dependsOn` entries as `{"name": "db", "condition": "service_healthy"}` next to plain names;
-- `buildArgs` -> Compose build.args;
+- `buildArgs` -> Compose build.args, and `buildTarget` -> build.target;
 - `logging` -> Compose logging (#2965);
 - `env` values with nested and mixed Compose expressions (`${A:-${B:-file}}`, `mongodb://${U:-x}:${P}@db/eddi?a=b&c=d`);
 - a bind mount whose source is `${VAR:-./path}`, and `"selinux": "z" | "Z"`;
@@ -44,7 +44,7 @@ GARAGE_IMAGE = "dxflrs/garage:${GARAGE_VERSION:?GARAGE_VERSION is not set, see .
 
 COMPOSE_BODY = LOAD + """
 web = {
-    'appType': 'bring-your-own', 'stack': 'shop', 'port': 3000, 'dockerfile': 'Dockerfile',
+    'appType': 'bring-your-own', 'stack': 'shop', 'port': 3000, 'dockerfile': 'Dockerfile', 'buildTarget': 'dev',
     'buildArgs': {'NODE_VERSION': '${NODE_VERSION:-22}', 'APP_ENV': 'production', 'NOTE': 'a: b # not a comment'},
     'logging': {'driver': 'json-file', 'options': {'max-size': '5m', 'max-file': '5'}},
     'env': {
@@ -153,6 +153,7 @@ def test_build_args_are_written_under_build(result):
         "    build:\n"
         "      context: ../../../services/shop/web\n"
         "      dockerfile: Dockerfile\n"
+        '      target: "dev"\n'
         "      args:\n"
         '        APP_ENV: "production"\n'
         '        NODE_VERSION: "${NODE_VERSION:-22}"\n'
@@ -196,6 +197,7 @@ def test_services_without_these_keys_are_generated_as_before(result):
     for name in ("plain", "backend"):
         assert "logging:" not in result[name]
         assert "args:" not in result[name]
+        assert "target:" not in result[name]
 
 
 def compose_config(compose_file: Path, extra_env: dict, *args: str) -> subprocess.CompletedProcess:
@@ -231,6 +233,7 @@ def test_compose_resolves_every_value(compose_file, project):
     web, garage = services["web"], services["garage"]
 
     assert web["build"]["args"] == {"APP_ENV": "production", "NODE_VERSION": "22", "NOTE": "a: b # not a comment"}
+    assert web["build"]["target"] == "dev"
     assert web["logging"] == {"driver": "json-file", "options": {"max-file": "5", "max-size": "5m"}}
     assert web["environment"]["CONFIG"] == "from-b"
     assert web["environment"]["MONGO_URL"] == "mongodb://eddi:s3cret@db/eddi?a=b&c=d"
@@ -275,6 +278,9 @@ def fails(tmp_path: Path, manifest_extra: str, message: str) -> None:
         ("'buildArgs': {'A\\nprivileged: true': 'b'}", "'buildArgs' names must be letters"),
         ("'buildArgs': {'A': 'b\\nprivileged: true'}", "'buildArgs.A' must be a string without line breaks"),
         ("'buildArgs': {'A': 1}", "'buildArgs.A' must be a string"),
+        ("'buildTarget': 1", "'buildTarget' must be a Dockerfile stage name"),
+        ("'buildTarget': 'dev\\nprivileged: true'", "'buildTarget' must be a Dockerfile stage name"),
+        ("'buildTarget': '${STAGE}'", "'buildTarget' must be a Dockerfile stage name"),
         ("'logging': 'json-file'", "'logging' must be an object"),
         ("'logging': {'driver': 'json-file', 'labels': 'x'}", "'logging.labels' is not a logging option"),
         ("'logging': {'driver': 'json file'}", "'logging.driver' must be a driver name"),

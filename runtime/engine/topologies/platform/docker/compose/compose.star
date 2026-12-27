@@ -30,7 +30,7 @@ load("./byo_shared_database.star", "byo_wants_shared_database")
 load("./byo_env_file.star", "byo_env_file_lines")
 load("./byo_models.star", "MODEL_MARKER", "byo_models")
 load("./byo_secrets_configs.star", "SECRET_MARKER", "CONFIG_MARKER", "byo_secrets_configs")
-load("./byo_build_logging.star", "byo_build_args_lines", "byo_logging_section")
+load("./byo_build_logging.star", "byo_build_args_lines", "byo_build_target_line", "byo_logging_section")
 load("../networking/traefik.star", "get_frontend_traefik_labels", "get_backend_traefik_labels")
 load("../networking/api_path_constants.star", "get_api_path_for_domain", "get_frontend_base_path")
 load("../networking/traefik_helpers.star", "cli_api_path")
@@ -311,9 +311,11 @@ def _generate_single_backend_entry(resource_path, resource_name, res, manifest, 
             build_config = """    build:
       context: {build_context}
       dockerfile: {dockerfile}
-{build_args}""".format(
+{build_target}{build_args}""".format(
                 build_context=build_context,
                 dockerfile=dockerfile,
+                # `buildTarget` (bring-your-own): the Dockerfile stage to build (Compose build.target); the last one when unset.
+                build_target=byo_build_target_line(manifest),
                 # `buildArgs` (bring-your-own): Compose build.args, written as JSON strings so variables reach Compose as written.
                 build_args=byo_build_args_lines(manifest),
             ).rstrip("\n")

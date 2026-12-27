@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildArgsErrors,
+  buildTargetErrors,
   byoEnvErrors,
   containerErrors,
   dependsOnErrors,
@@ -42,6 +43,7 @@ describe("Compose settings from imported stacks, round 3", () => {
           { name: "search" },
         ],
         buildArgs: { NODE_VERSION: "${NODE_VERSION:-22}", APP_ENV: "production", TAG: "${TAG-1}" },
+        buildTarget: "dev",
         logging: { driver: "json-file", options: { "max-size": "5m", "max-file": "5" } },
         env: {
           CONFIG: "${A:-${B:-file}}",
@@ -92,6 +94,21 @@ describe("Compose settings from imported stacks, round 3", () => {
       file,
     );
     expect(errors).toHaveLength(0);
+  });
+
+  it.each([
+    [byo({ buildTarget: 1 }), "buildTarget: expected a Dockerfile stage name"],
+    [byo({ buildTarget: "dev\nprivileged: true" }), "expected a Dockerfile stage name"],
+    [byo({ buildTarget: "${STAGE}" }), "expected a Dockerfile stage name"],
+    [
+      byo({ dockerfile: undefined, image: "nginx:alpine", buildTarget: "dev" }),
+      "only applies to a resource built from a Dockerfile",
+    ],
+    [{ appType: "backend", buildTarget: "dev" }, "only applies to bring-your-own"],
+  ])("refuses buildTarget in %j", (manifest, message) => {
+    const errors = buildTargetErrors(manifest, file);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(message);
   });
 
   it.each([

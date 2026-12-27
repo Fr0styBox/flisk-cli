@@ -694,7 +694,7 @@ describe("import coverage summary reports untranslated runtime keys (#629)", () 
 });
 
 describe("import coverage summary reports build.target and build.args (#612)", () => {
-  it("reports dropped build.target and records build.args", () => {
+  it("records build.target and build.args", () => {
     const compose = [
       "services:",
       "  api:",
@@ -708,16 +708,18 @@ describe("import coverage summary reports build.target and build.args (#612)", (
     const plan = [
       "Read only: docker-compose.yml. Lines below are what flisk-import would write:",
       "  api  (service)",
-      "    build:     ./ with Dockerfile",
+      "    build:     ./ with Dockerfile (target runner, not written; final stage built)",
+      "    write:     services/shop/api/service.json  [create]",
       "",
     ].join("\n");
+    const dir = createTempDir("flisk-build-target-summary-");
+    fs.writeFileSync(path.join(dir, "Dockerfile"), "FROM node:22 AS runner\n");
     const coverage = importCoverageSummary(plan, {
-      dir: ".",
+      dir,
       readFile: () => compose,
     });
-    expect(coverage.dropped).toContainEqual({
-      label:
-        'build.target "runner" for api is not carried over; Flisk builds the default Dockerfile stage',
+    expect(coverage.byDesign).toContainEqual({
+      label: 'build.target "runner" for api is written to service.json buildTarget',
       anchor: "cov-build-target",
     });
     expect(coverage.byDesign).toContainEqual({

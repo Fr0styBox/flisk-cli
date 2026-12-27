@@ -233,6 +233,15 @@ describe("checkDockerfilePorts", () => {
     expect(checkDockerfilePorts(project.root).didPass).toBe(true);
   });
 
+  it.each(["dev", "0"])("reads the stage buildTarget %s", (buildTarget) => {
+    service("api", { port: 4010, buildTarget });
+    dockerfile(
+      "app/api",
+      "FROM node:20 AS dev\nENV PORT=4010\nEXPOSE 4010\nFROM node:20 AS prod\nENV PORT=3000\nEXPOSE 3000\n",
+    );
+    expect(checkDockerfilePorts(project.root).didPass).toBe(true);
+  });
+
   it("skips a native image resource and a service without a Dockerfile", () => {
     service("image", { port: 4011, image: "ghcr.io/example/app:1" });
     service("local", { port: 4011 });

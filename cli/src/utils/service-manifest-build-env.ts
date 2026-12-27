@@ -36,6 +36,34 @@ export function buildArgsErrors(manifest: Record<string, unknown>, displayPath: 
   return errors;
 }
 
+/** A Dockerfile stage name (`FROM ... AS dev`) or its number, as `docker build --target` reads it. */
+export const BUILD_TARGET_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+
+/**
+ * `buildTarget` (bring-your-own): Compose `build.target`, the Dockerfile stage to build. Mirrors byo_build_target_line in
+ * engine/.../compose/byo_build_logging.star.
+ */
+export function buildTargetErrors(
+  manifest: Record<string, unknown>,
+  displayPath: string,
+): string[] {
+  const target = manifest.buildTarget;
+  if (target === undefined || target === null) return [];
+  const field = `${displayPath}.buildTarget`;
+  if (typeof target !== "string" || !BUILD_TARGET_PATTERN.test(target)) {
+    return [`${field}: expected a Dockerfile stage name such as dev`];
+  }
+  if (manifest.appType !== "bring-your-own") {
+    return [`${field}: only applies to bring-your-own resources (appType "bring-your-own")`];
+  }
+  if (typeof manifest.image === "string" && manifest.image && !manifest.dockerfile) {
+    return [
+      `${field}: only applies to a resource built from a Dockerfile, not one that runs "image"`,
+    ];
+  }
+  return [];
+}
+
 /**
  * `logging` (bring-your-own, #2965): Compose `logging`, such as `{ "driver": "json-file", "options": { "max-size": "5m" } }`.
  * Mirrors byo_logging_section in engine/.../compose/byo_build_logging.star.

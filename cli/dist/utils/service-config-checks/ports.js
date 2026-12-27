@@ -247,9 +247,12 @@ export function checkDockerfilePorts(projectRoot = findProjectRoot() ?? process.
             return [];
         }
         const stages = dockerfileStages(dockerfileInstructions(contents));
-        const target = (typeof config?.target === "string" ? config.target : undefined) ??
+        const target = (typeof config?.buildTarget === "string" ? config.buildTarget : undefined) ??
+            (typeof config?.target === "string" ? config.target : undefined) ??
             (typeof config?.build?.target === "string" ? config.build.target : undefined);
         const stage = (target ? stages.find((candidate) => candidate.name === target.toLowerCase()) : undefined) ??
+            // Docker also takes a stage by its number, counted from 0.
+            (target && /^\d+$/.test(target) ? stages[Number(target)] : undefined) ??
             stages[stages.length - 1];
         const lines = stage?.lines ?? [];
         const found = new Map();

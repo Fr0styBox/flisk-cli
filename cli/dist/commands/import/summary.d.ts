@@ -78,11 +78,8 @@ interface BuildSpec {
 export declare function parseComposeBuildSpecs(composeText: string): BuildSpec[];
 /** Returns error messages for any `build.target` stage that does not exist in its Dockerfile. */
 export declare function missingBuildTargetErrors(dir: string, readFile?: (path: string) => string | null): string[];
-/** Coverage findings for `build.target` (dropped) and `build.args` (translated) (#612). */
-export declare function buildTargetAndArgsFindings(dir: string, files: string[], readFile?: (path: string) => string | null): {
-    dropped: CoverageFinding[];
-    byDesign: CoverageFinding[];
-};
+/** Coverage findings for `build.args`, which the importer translates (#612). */
+export declare function buildArgsFindings(dir: string, files: string[], readFile?: (path: string) => string | null): CoverageFinding[];
 /**
  * Finds Compose interpolation the importer does not resolve. Inside `environment:` a
  * `${VAR:-default}` fallback is dropped and a bare `$VAR` read is approximated (#640),

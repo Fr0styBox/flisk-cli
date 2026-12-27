@@ -26,10 +26,11 @@ export interface ImportPlannedService {
     /** The service's own directory inside the imported root, when it has one (`api` for `api/`). */
     dir?: string;
     image?: string;
-    /** The build context and Dockerfile, split out of the plan's `dir/ with Dockerfile` line. */
+    /** The build context, Dockerfile and Compose `build.target`, split out of the plan's `dir/ with Dockerfile` line. */
     build?: {
         context: string;
         dockerfile?: string;
+        target?: string;
     };
     /** The port the service.json gets, whether Compose named it or the importer assigned it. */
     port?: number;
@@ -65,5 +66,10 @@ export interface ImportPlan {
     planned: string[];
     notes?: string[];
 }
+/**
+ * The importer's `build:` plan line without its "not written" note for a target `flisk import` writes itself
+ * (build-targets.ts). Every other line, and a target service.json refuses, is returned as printed.
+ */
+export declare function presentBuildTargetLine(line: string): string;
 /** The `services`, `skipped` and `planned` fields of `flisk import --json`, parsed from `output`. */
 export declare function parseImportPlan(stdout: string): ImportPlan;

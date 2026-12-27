@@ -4,7 +4,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { DiscoveredResource } from "../types/index.js";
 import { declaresCommand, validateNativeServiceFields } from "./native-service.js";
-import { buildArgsErrors, envFileErrors, loggingErrors } from "./service-manifest-build-env.js";
+import {
+  buildArgsErrors,
+  buildTargetErrors,
+  envFileErrors,
+  loggingErrors,
+} from "./service-manifest-build-env.js";
 import { configsErrors } from "./service-manifest-configs.js";
 import { containerErrors } from "./service-manifest-container.js";
 import {
@@ -53,6 +58,7 @@ export { type ProviderSpec, providersOf } from "./service-manifest-providers.js"
 export {
   appTypeAndPortErrors,
   buildArgsErrors,
+  buildTargetErrors,
   byoEnvErrors,
   configsErrors,
   containerErrors,
@@ -102,6 +108,7 @@ const KNOWN_SERVICE_FIELDS = new Set([
   "build",
   "buildArgs",
   "buildContext",
+  "buildTarget",
   "command",
   "configs",
   "container",
@@ -282,6 +289,7 @@ export function validateServiceManifest(
   errors.push(...webUiErrors(manifest, displayPath));
   errors.push(...dependsOnErrors(manifest, displayPath));
   errors.push(...buildArgsErrors(manifest, displayPath));
+  errors.push(...buildTargetErrors(manifest, displayPath));
   errors.push(...loggingErrors(manifest, displayPath));
   errors.push(...byoEnvErrors(manifest, displayPath));
   errors.push(...healthCheckErrors(manifest, displayPath));

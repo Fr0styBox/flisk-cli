@@ -20,6 +20,7 @@ import { nativeWindowsImportNotice } from "../../utils/native-windows.js";
 import { packageRunnerError } from "../../utils/npx-invocation.js";
 import { findProjectRoot, getPackageVersion } from "../../utils/paths.js";
 import { syncImportedBuildContexts } from "./build-contexts.js";
+import { syncImportedBuildTargets } from "./build-targets.js";
 import {
   skippedSecretPlaceholderFindings,
   syncImportedEnvPlaceholders,
@@ -27,7 +28,12 @@ import {
 } from "./env-interpolation.js";
 import { buildForwardedImportArgs, importInvocation, TILTFILE_IMPORTER } from "./invocation.js";
 import { generateImportedMasterConfigs } from "./master-configs.js";
-import { type ImportPlannedService, type ImportPlanSkip, parseImportPlan } from "./plan.js";
+import {
+  type ImportPlannedService,
+  type ImportPlanSkip,
+  parseImportPlan,
+  presentBuildTargetLine,
+} from "./plan.js";
 import { syncImportedPortRanges } from "./port-ranges.js";
 import {
   type SkippedImportSource,
@@ -112,6 +118,11 @@ export function qualifyImportLine(line: string, target: string | null): string {
   return `${match[1]}${path.join(target, match[2])}${line.slice(match[0].length)}`;
 }
 
+/** An importer line as `flisk import` prints it: qualified paths, and no "not written" for a target it writes itself. */
+function presentImportLine(line: string, target: string | null): string {
+  return qualifyImportLine(presentBuildTargetLine(line), target);
+}
+
 /** The absolute folder an import writes into when it is not the current folder, else null. */
 function qualifyingTarget(args: string[]): string | null {
   const dir = importDirArg(args);
@@ -160,14 +171,10 @@ export function runImport(
     let isMidLine = false;
     child.stdout?.on("data", (chunk: Buffer) => {
       stdout += chunk.toString();
-      if (!target) {
-        process.stdout.write(chunk);
-        return;
-      }
       const lines = (pendingLine + decoder.write(chunk)).split("\n");
       pendingLine = lines.pop() ?? "";
       for (const line of lines) {
-        process.stdout.write(`${isMidLine ? line : qualifyImportLine(line, target)}\n`);
+        process.stdout.write(`${isMidLine ? line : presentImportLine(line, target)}\n`);
         isMidLine = false;
       }
       // The importer's (Y/n) question has no newline and must show at once. Only an indented line can still turn out to
@@ -184,7 +191,7 @@ export function runImport(
       resolve(127);
     });
     child.on("close", (code) => {
-      if (pendingLine) process.stdout.write(qualifyImportLine(pendingLine, target));
+      if (pendingLine) process.stdout.write(presentImportLine(pendingLine, target));
       discardImportEnvFile(envFile);
       if (code === 0) {
         printCoverageBlock(args, stdout);
@@ -198,6 +205,7 @@ export function runImport(
           // A build context the importer claimed with a Dockerfile that is not on disk (#184):
           // strip the dangling build fields from the service.json files it wrote.
           syncImportedBuildContexts(services, dir);
+          syncImportedBuildTargets(services, dir);
           const envSync = syncImportedEnvPlaceholders(services, dir);
           if (envSync.skippedSecrets.length > 0) {
             for (const entry of envSync.skippedSecrets) {
@@ -335,7 +343,7 @@ export function importReport(
     force: forwardedArgs.includes("--force"),
     written: [...run.stdout.matchAll(/^[ \t]+wrote (\S.*)$/gm)].map((match) => match[1].trim()),
     ...plan,
-    output: run.stdout.trim(),
+    output: run.stdout.trim().split("\n").map(presentBuildTargetLine).join("\n"),
   };
   return isTiltfile
     ? { path: positional ?? "Tiltfile", ...common }
@@ -671,6 +679,7 @@ export async function executeImport(
       if ("dir" in report && !report.dryRun) {
         syncImportedPortRanges(report.services, report.dir, importedFiles(run.stdout));
         syncImportedBuildContexts(report.services, report.dir);
+        syncImportedBuildTargets(report.services, report.dir);
         const envSync = syncImportedEnvPlaceholders(report.services, report.dir);
         if (envSync.unresolved.length > 0 || envSync.skippedSecrets.length > 0) {
           const unresolvedFindings = unresolvedEnvPlaceholderFindings(envSync.unresolved);

@@ -4,6 +4,13 @@
  * engine/.../compose/byo_build_logging.star.
  */
 export declare function buildArgsErrors(manifest: Record<string, unknown>, displayPath: string): string[];
+/** A Dockerfile stage name (`FROM ... AS dev`) or its number, as `docker build --target` reads it. */
+export declare const BUILD_TARGET_PATTERN: RegExp;
+/**
+ * `buildTarget` (bring-your-own): Compose `build.target`, the Dockerfile stage to build. Mirrors byo_build_target_line in
+ * engine/.../compose/byo_build_logging.star.
+ */
+export declare function buildTargetErrors(manifest: Record<string, unknown>, displayPath: string): string[];
 /**
  * `logging` (bring-your-own, #2965): Compose `logging`, such as `{ "driver": "json-file", "options": { "max-size": "5m" } }`.
  * Mirrors byo_logging_section in engine/.../compose/byo_build_logging.star.

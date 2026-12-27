@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Flisk Landscape contributors
 // SPDX-License-Identifier: MIT
+import { BUILD_TARGET_PATTERN } from "../../utils/service-manifest-build-env.js";
 const RESOLVED_ANCHORS_NOTE = /uses YAML anchors\/aliases; values were read after resolution/i;
 // `  api  (service, api/)`: two leading spaces, the name, then the kind and an optional directory.
 const SERVICE_HEADER = /^ {2}(\S+)\s{2,}\(([^),]+)(?:,\s*(\S[^)]*)\/)?\)$/;
@@ -12,11 +13,21 @@ const NOT_WRITTEN = /^ {2}not written:\s+([^:\s][^:]*):\s+(\S.*)$/;
 const SKIPPED_HEADER = /^Skipped \/ not fully imported:/;
 // `  docker-compose.yml [compose]: restart not set ...`: file[:line], [detector], reason.
 const SKIP_LINE = /^ {2}(\S+)\s+\[([^\]]+)\]:\s+(\S.*)$/;
+// `Dockerfile (target dev, not written; final stage built)`: the note the importer adds for a Compose `build.target`.
+const BUILD_TARGET_NOTE = / \(target (\S+), not written; final stage built\)$/;
 function parseBuild(value) {
-    const match = /^(.*?)\/ with (.+)$/.exec(value);
+    const target = BUILD_TARGET_NOTE.exec(value)?.[1];
+    const match = /^(.*?)\/ with (.+)$/.exec(value.replace(BUILD_TARGET_NOTE, ""));
     if (!match)
         return { context: value };
-    return { context: match[1] || ".", dockerfile: match[2] };
+    return { context: match[1] || ".", dockerfile: match[2], ...(target ? { target } : {}) };
+}
+/**
+ * The importer's `build:` plan line without its "not written" note for a target `flisk import` writes itself
+ * (build-targets.ts). Every other line, and a target service.json refuses, is returned as printed.
+ */
+export function presentBuildTargetLine(line) {
+    return line.replace(/^( {4}build:\s.*)$/, (field) => field.replace(BUILD_TARGET_NOTE, (note, target) => BUILD_TARGET_PATTERN.test(target) ? ` (target ${target})` : note));
 }
 function parsePort(value) {
     const match = /^(\d+)/.exec(value);

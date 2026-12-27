@@ -1,12 +1,12 @@
 # Copyright (c) 2026 Flisk Landscape contributors
 # SPDX-License-Identifier: MIT
 # =============================================================================
-# Build arguments and logging for a bring-your-own resource (service.json `buildArgs` and `logging`).
+# Build arguments, build target and logging for a bring-your-own resource (service.json `buildArgs`, `buildTarget`, `logging`).
 # A Compose stack passes build arguments to its Dockerfile (`build.args`, often from the .env: `${NODE_VERSION:-22}`) and caps
 # its container logs (`logging: {driver: json-file, options: {max-size: 5m, max-file: "5"}}`, wger). Values are written as
 # JSON strings, which YAML reads as double-quoted strings, so text and Compose variables reach Compose as written and nothing
-# can add a key. Names, the driver and option keys are checked character by character. Keep in step with buildArgsErrors and
-# loggingErrors in cli/src/utils/service-manifest.ts. This file has no load() on purpose.
+# can add a key. Names, the driver and option keys are checked character by character. Keep in step with buildArgsErrors,
+# buildTargetErrors and loggingErrors in cli/src/utils/service-manifest.ts. This file has no load() on purpose.
 # =============================================================================
 
 _NAME_START = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_"
@@ -51,6 +51,17 @@ def byo_build_args_lines(manifest):
     if not lines:
         return ""
     return "\n".join(["      args:"] + lines) + "\n"
+
+
+def byo_build_target_line(manifest):
+    """`      target:` for the service's `build:` block, from service.json `buildTarget`, or "" when it is not set."""
+    target = manifest.get('buildTarget') if manifest else None
+    if target == None or manifest.get('appType') != 'bring-your-own':
+        return ""
+    if not _only(target, _OPTION_CHARS) or target[0] in "_.-":
+        fail("MANIFEST ERROR: 'buildTarget' must be a Dockerfile stage name such as dev")
+    # Quoted, so a stage named by its number stays a string for Compose.
+    return "      target: {}\n".format(encode_json(target).strip())
 
 
 def byo_logging_section(manifest):

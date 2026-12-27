@@ -1,5 +1,5 @@
 import type { DiscoveredResource } from "../types/index.js";
-import { buildArgsErrors, envFileErrors, loggingErrors } from "./service-manifest-build-env.js";
+import { buildArgsErrors, buildTargetErrors, envFileErrors, loggingErrors } from "./service-manifest-build-env.js";
 import { configsErrors } from "./service-manifest-configs.js";
 import { containerErrors } from "./service-manifest-container.js";
 import { appTypeAndPortErrors, getInvalidServiceRoutePathFields } from "./service-manifest-core-fields.js";
@@ -20,7 +20,7 @@ export { isAbsoluteBuildPath } from "./service-manifest-field-types.js";
 export { BASE_PATH_PATTERN, generatedFieldErrorsForFile, } from "./service-manifest-generated-fields.js";
 export { HEALTH_PATH_PATTERN, healthCheckPathOf, isHealthCheckDisabled, isHealthCheckOptional, type ParsedHealthCheckConfig, parseHealthCheckConfig, type ReadinessProbe, readinessProbeOf, } from "./service-manifest-health.js";
 export { type ProviderSpec, providersOf } from "./service-manifest-providers.js";
-export { appTypeAndPortErrors, buildArgsErrors, byoEnvErrors, configsErrors, containerErrors, dependsOnErrors, dockerNameErrors, envFileErrors, extraPortsErrors, fieldTypeErrors, getInvalidServiceRoutePathFields, healthCheckErrors, loggingErrors, modelsErrors, providersErrors, providesErrors, restartErrors, secretConflictWarnings, secretsErrors, sidecarErrors, validateGeneratedStringFields, volumesErrors, webUiErrors, };
+export { appTypeAndPortErrors, buildArgsErrors, buildTargetErrors, byoEnvErrors, configsErrors, containerErrors, dependsOnErrors, dockerNameErrors, envFileErrors, extraPortsErrors, fieldTypeErrors, getInvalidServiceRoutePathFields, healthCheckErrors, loggingErrors, modelsErrors, providersErrors, providesErrors, restartErrors, secretConflictWarnings, secretsErrors, sidecarErrors, validateGeneratedStringFields, volumesErrors, webUiErrors, };
 export declare const SERVICE_MANIFEST_SCHEMA_VERSION = 1;
 export declare const SERVICE_MANIFEST_SCHEMA_URL = "https://flisk.sh/schema.service.json";
 /**

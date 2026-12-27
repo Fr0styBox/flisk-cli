@@ -130,7 +130,7 @@ services:
 | **YAML Anchors / Aliases** | `x-env: &env ... <<: *env` | **Supported** | Anchors are resolved in-memory during YAML parsing; values merge cleanly. |
 | **Custom Dockerfile & Build Context** | `build: { context: ./app, dockerfile: Dockerfile.custom }` | **Supported** | `buildContext` and `dockerfile` are mapped; service is scaffolded in `./app`. |
 | **Build Args** | `build: { args: { BUILD_VAR: "123" } }` | **Supported** | Mapped to `buildArgs: { BUILD_VAR: "123" }`. |
-| **Multi-Stage Build Target** | `build: { target: development }` | **Dropped** | `target:` is not translated into `service.json`; builds default to the final stage. |
+| **Multi-Stage Build Target** | `build: { target: development }` | **Supported** | Mapped to `buildTarget: "development"`. |
 | **Host Mounts Outside Project** | `volumes: ["/var/run/docker.sock:/var/run/docker.sock"]` | **Rejected / Dropped** | Skipped with note: *outside the imported directory*. Flisk blocks mounts escaping project root for security. |
 | **Network Mode: Host** | `network_mode: host` | **Dropped** | Skipped with note: *network_mode "host" is not translated*. Flisk only shares another service's network (`sidecarOf`). |
 | **Deploy Resource Limits** | `deploy: { resources: { limits: { cpus: '2', memory: '1G' } } }` | **Supported** | Translated to `container.cpus: 2` and `container.memory: "1G"`. |

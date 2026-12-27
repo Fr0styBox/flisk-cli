@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { missingBuildContextFindings } from "./build-contexts.js";
+import { buildTargetFindings } from "./build-targets.js";
 import { parseImportPlan } from "./plan.js";
 import { parseComposePortRanges } from "./port-ranges.js";
 
@@ -261,19 +262,23 @@ export function importCoverageSummary(
   coverage.dropped.push(...portRangeFindings(options.dir, files, options.readFile));
   coverage.dropped.push(...envFileFindings(options.dir, files, options.readFile));
   coverage.approximated.push(...dependsOnConditionFindings(options.dir, files, options.readFile));
-  const buildTargetAndArgs = buildTargetAndArgsFindings(options.dir, files, options.readFile);
+  const services = parseImportPlan(importerStdout).services;
+  const buildTargets = buildTargetFindings(services, options.dir);
   const envFindings = envInterpolationFindings(options.dir, files, options.readFile);
   coverage.dropped.push(
-    ...missingBuildContextFindings(parseImportPlan(importerStdout).services, options.dir),
+    ...missingBuildContextFindings(services, options.dir),
     ...untranslatedContainerKeyFindings(options.dir, files, importerStdout, options.readFile),
     ...composeStructureFindings(options.dir, files, importerStdout, options.readFile),
-    ...buildTargetAndArgs.dropped,
+    ...buildTargets.dropped,
     ...envFindings.dropped,
     ...buildCacheFromFindings(options.dir, files, options.readFile),
     ...serviceSecretsConfigsFindings(options.dir, files, options.readFile),
     ...networkModeFindings(options.dir, files, importerStdout, options.readFile),
   );
-  coverage.byDesign.push(...buildTargetAndArgs.byDesign);
+  coverage.byDesign.push(
+    ...buildTargets.byDesign,
+    ...buildArgsFindings(options.dir, files, options.readFile),
+  );
   coverage.approximated.push(...envFindings.approximated);
   return coverage;
 }
@@ -822,27 +827,19 @@ export function missingBuildTargetErrors(
   return errors;
 }
 
-/** Coverage findings for `build.target` (dropped) and `build.args` (translated) (#612). */
-export function buildTargetAndArgsFindings(
+/** Coverage findings for `build.args`, which the importer translates (#612). */
+export function buildArgsFindings(
   dir: string,
   files: string[],
   readFile: (path: string) => string | null = (path) =>
     existsSync(path) ? readFileSync(path, "utf-8") : null,
-): { dropped: CoverageFinding[]; byDesign: CoverageFinding[] } {
-  const dropped: CoverageFinding[] = [];
+): CoverageFinding[] {
   const byDesign: CoverageFinding[] = [];
   const seen = new Set<string>();
   for (const file of files) {
     const text = readFile(join(dir, file));
     if (!text) continue;
     for (const spec of parseComposeBuildSpecs(text)) {
-      if (spec.target) {
-        const label = `build.target "${spec.target}" for ${spec.service} is not carried over; Flisk builds the default Dockerfile stage`;
-        if (!seen.has(label)) {
-          seen.add(label);
-          dropped.push({ label, anchor: "cov-build-target" });
-        }
-      }
       if (spec.args.length > 0) {
         const label = `build.args for ${spec.service} (${spec.args.join(", ")}) are written to service.json buildArgs`;
         if (!seen.has(label)) {
@@ -852,7 +849,7 @@ export function buildTargetAndArgsFindings(
       }
     }
   }
-  return { dropped, byDesign };
+  return byDesign;
 }
 
 const ENVIRONMENT_FIELD = /^\s*environment\s*:\s*(.*)$/;
