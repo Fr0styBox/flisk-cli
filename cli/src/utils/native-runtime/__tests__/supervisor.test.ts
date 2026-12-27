@@ -64,6 +64,36 @@ describe("NativeSupervisor seam", () => {
   });
 });
 
+describe("a service with nothing to probe", () => {
+  it("keeps a worker without a port ready while its process runs", async () => {
+    const root = createTempDir();
+    const plan = planNativeRun(
+      [
+        nativeService(root, "work", {
+          appType: "worker",
+          command: `${NODE} -e "setInterval(() => {}, 1000)"`,
+        }),
+      ],
+      {},
+      root,
+    );
+    expect(plan.errors).toEqual([]);
+    const [worker] = plan.services;
+    if (!worker) throw new Error("no plan for the worker");
+    worker.reprobe = { intervalMs: 20, retries: 1, onFailure: "report" };
+    const notes: string[] = [];
+    const supervisor = new NativeSupervisor(root, plan.services, {
+      onNote: (_name, message) => notes.push(message),
+    });
+    supervisors.push(supervisor);
+
+    expect(await supervisor.start()).toEqual([]);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(notes.filter((note) => note.startsWith("unhealthy"))).toEqual([]);
+    expect(readNativeRunState(root)?.services.work).toMatchObject({ ready: true });
+  });
+});
+
 describe("crash loops after readiness (#999)", () => {
   it("tracks late crashes, increases backoff and only clears the loop after stable readiness", async () => {
     const root = createTempDir();
