@@ -1,1 +1,0 @@
-- Flisk finds its templates also when it is installed in a folder with a space or another special character in its path, on Node versions before 20.11 (#1398).
