@@ -438,4 +438,24 @@ describe("service.json files under examples/ validate against the schema", () =>
     expect(validateService({ ...byo, dockerfile: "Dockerfile" })).toBe(false);
     expect(validateService({ ...byo, dockerfile: "Dockerfile", stack: "shop" })).toBe(true);
   });
+
+  it.each(["command", "entrypoint"])(
+    "accepts a multi-line script in container.%s, as the CLI does",
+    (field) => {
+      const withWord = (word: string) => ({
+        ...manifest({ appName: "setup", appType: "bring-your-own", port: 4000, image: "alpine:3" }),
+        container: { [field]: ["sh", "-c", word] },
+      });
+      for (const [word, ok] of [
+        ["echo one\n\techo two", true],
+        ["echo\u0000", false],
+        ["echo\rtwo", false],
+      ] as const) {
+        expect(validateService(withWord(word)), JSON.stringify(word)).toBe(ok);
+        expect(validateServiceManifest(withWord(word), "service.json").errors.length === 0).toBe(
+          ok,
+        );
+      }
+    },
+  );
 });

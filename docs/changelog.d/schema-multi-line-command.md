@@ -1,0 +1,1 @@
+- The service.json schema that editors use now accepts multi-line scripts in `container.command` and `container.entrypoint`, as `flisk` itself already did.
