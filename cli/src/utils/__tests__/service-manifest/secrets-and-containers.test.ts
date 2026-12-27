@@ -182,6 +182,11 @@ describe("secret and config file entries", () => {
     expect(cfg({ source: "docker/../../x" })).toHaveLength(1);
   });
 
+  it("accepts a source that climbs from the service folder to the project root", () => {
+    expect(cfg({ source: "../../../.secrets/password.txt" })).toEqual([]);
+    expect(cfg({ source: "../../x/.." })).toHaveLength(1);
+  });
+
   it("accepts integer modes from 0 to 4095 only", () => {
     expect(cfg({ source: "./c", mode: 0 })).toEqual([]);
     expect(cfg({ source: "./c", mode: 4095 })).toEqual([]);

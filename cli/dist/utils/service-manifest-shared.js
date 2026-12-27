@@ -22,6 +22,15 @@ const RESOURCE_FILE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const RESOURCE_FILE_PATH_PATTERN = /^(?!\.$)(?:[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*|\.{1,2}(?:\/[A-Za-z0-9_.-]+)+)$/;
 const SECRET_CONFIG_FILE_KEYS = ["name", "source", "target", "uid", "gid", "mode"];
 const CONTAINER_TARGET_PATTERN = /^\/[A-Za-z0-9_./-]*$/;
+/**
+ * `..` is allowed only at the start (`../../../certs/ca.pem` reaches the project root from a service folder); after a folder
+ * name it would hide where the path ends up. The engine refuses a path that leaves the project.
+ */
+function climbsAfterDescending(source) {
+    const segments = source.split("/").filter((segment) => segment !== ".");
+    const first = segments.findIndex((segment) => segment !== "..");
+    return first >= 0 && segments.slice(first).includes("..");
+}
 /** One entry of `secrets.files` or `configs`: both fields hold the same { name, source, target, uid?, gid?, mode? } file record. */
 export function validateSecretConfigFileEntry(entry, field, kind) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
@@ -43,8 +52,7 @@ export function validateSecretConfigFileEntry(entry, field, kind) {
     const source = rec.source;
     if (typeof source !== "string" ||
         !RESOURCE_FILE_PATH_PATTERN.test(source) ||
-        source.includes("/../") ||
-        source.endsWith("/..")) {
+        climbsAfterDescending(source)) {
         errors.push(`${field}.source: expected a relative path inside the project such as ./config or ./file.txt`);
     }
     const target = rec.target;

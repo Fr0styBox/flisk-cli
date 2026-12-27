@@ -1,0 +1,1 @@
+- `flisk up` and `flisk config verify` no longer refuse a secret or config file that sits more than one folder above the service, such as `../../../.secrets/password.txt` written by `flisk import`.
