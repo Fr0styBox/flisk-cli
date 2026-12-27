@@ -26,10 +26,10 @@ import {
 } from "./plan.js";
 import {
   DEFAULT_READY_TIMEOUT_MS,
+  hasReadinessSignal,
   isChildRunning,
   missingProgramNote,
   notReadyReason,
-  hasReadinessSignal,
   probeServiceReady,
   reprobeFailureReason,
   sleep,
