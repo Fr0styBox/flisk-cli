@@ -112,22 +112,26 @@ jobs:
         timeout-minutes: 5
         run: |
           failed=0
-          for target in http://127.0.0.1:3000/ http://127.0.0.1:3001/health http://127.0.0.1:54321/auth/v1/verify; do
-            # The gateway answers a verify request without a token with a 4xx from Auth; the other two must answer 200.
-            case "$target" in */verify) want='^[34]' follow='' ;; *) want='^200$' follow=--location ;; esac
-            status=000
+          # check <url> <expected status> <text the body must contain>
+          check() {
+            local status=000
             for _ in $(seq 1 30); do
-              status="$(curl -s ${follow:+"$follow"} -o /dev/null -w '%{http_code}' --max-time 10 "$target" || true)"
-              [[ "$status" =~ $want ]] && break
+              status="$(curl -sL -o body.txt -w '%{http_code}' --max-time 10 "$1" || true)"
+              if [ "$status" = "$2" ] && grep -q "$3" body.txt; then
+                echo "PASS: $1 answered HTTP $status"
+                return
+              fi
               sleep 2
             done
-            if [[ "$status" =~ $want ]]; then
-              echo "PASS: $target answered HTTP $status"
-            else
-              echo "::error::$target answered HTTP $status"
-              failed=1
-            fi
-          done
+            echo "::error::$1 answered HTTP $status, expected $2 with '$3' in the body"
+            head -c 500 body.txt || true
+            failed=1
+          }
+          check http://127.0.0.1:3000/ 200 '<html'
+          check http://127.0.0.1:3001/health 200 '"ok":true'
+          # The gateway proxies this path to Auth, which refuses a request without a provider in its own JSON format.
+          # A gateway that lost the route (404) or cannot reach Auth (502) does not contain error_code.
+          check http://127.0.0.1:54321/auth/v1/authorize 400 'error_code'
           exit "$failed"
 
       - name: Collect Failure Evidence
