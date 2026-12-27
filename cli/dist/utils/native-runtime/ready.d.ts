@@ -18,6 +18,8 @@ export declare function isChildRunning(child: ChildProcess | undefined): boolean
  * greeting log a connection reset, which looks like a failure to the person running `flisk up`.
  */
 export declare function isPortListening(port: number, timeoutMs?: number): Promise<boolean>;
+/** Whether a plan has something to probe. Without it, a service is ready when its process stays alive. */
+export declare function hasReadinessSignal(plan: Pick<NativeServicePlan, "healthUrl" | "port" | "healthCheckDisabled" | "readiness">): boolean;
 /**
  * The single readiness probe used while starting, restarting or waiting for a local process.
  * When the plan has an HTTP health URL the first probe is a real HTTP GET, so an HTTP server

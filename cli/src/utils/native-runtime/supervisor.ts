@@ -29,6 +29,7 @@ import {
   isChildRunning,
   missingProgramNote,
   notReadyReason,
+  hasReadinessSignal,
   probeServiceReady,
   reprobeFailureReason,
   sleep,
@@ -765,7 +766,8 @@ export class NativeSupervisor {
 
   /**
    * Re-probe an already-ready local process with the very same readiness signal used at startup (#4692). Containers keep their
-   * Compose health check and one-shot jobs have nothing to probe after they finish.
+   * Compose health check and one-shot jobs have nothing to probe after they finish. A service with nothing to ask, such as a
+   * worker without a port, is healthy while its process runs.
    */
   private startReprobe(service: RunningService): void {
     this.stopReprobe(service);
@@ -774,7 +776,8 @@ export class NativeSupervisor {
       this.stopping ||
       service.plan.healthCheckDisabled ||
       service.plan.job ||
-      service.plan.container
+      service.plan.container ||
+      !hasReadinessSignal(service.plan)
     ) {
       return;
     }

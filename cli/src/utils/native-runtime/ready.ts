@@ -86,6 +86,14 @@ async function healthCheckStatus(
   }
 }
 
+/** Whether a plan has something to probe. Without it, a service is ready when its process stays alive. */
+export function hasReadinessSignal(
+  plan: Pick<NativeServicePlan, "healthUrl" | "port" | "healthCheckDisabled" | "readiness">,
+): boolean {
+  if (plan.healthCheckDisabled) return false;
+  return Boolean(plan.readiness || plan.healthUrl) || plan.port !== undefined;
+}
+
 /**
  * The single readiness probe used while starting, restarting or waiting for a local process.
  * When the plan has an HTTP health URL the first probe is a real HTTP GET, so an HTTP server
@@ -127,8 +135,7 @@ export async function waitForServiceReady(
 ): Promise<boolean> {
   const deadline = Date.now() + (options.timeoutMs ?? DEFAULT_READY_TIMEOUT_MS);
   const interval = options.intervalMs ?? 250;
-  const readiness = plan.healthCheckDisabled ? undefined : plan.readiness;
-  if (!readiness && (plan.healthCheckDisabled || (!plan.healthUrl && plan.port === undefined))) {
+  if (!hasReadinessSignal(plan)) {
     await sleep(ALIVE_GRACE_MS);
     return options.isAlive();
   }
