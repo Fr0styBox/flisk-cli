@@ -4,6 +4,18 @@ Notable changes to the `flisk` CLI. Versions match [npm](https://www.npmjs.com/p
 
 ## Unreleased
 
+## 1.4.98 (2026-12-27)
+
+- Cancelling an MCP `wait`, `status`, `config_verify`, or `stack_assign` call now stops its underlying CLI process immediately instead of letting it keep running (#1370).
+- MCP tools (`resource_list`, `stack_list`, `status` and the others) show real service, stack and folder names in their name, path and name-list fields (such as `status` stacks and platform service users) when a `.env` value has the same text. Every other `.env` value stays masked, and that text stays masked in command output and other free text (#1372).
+- Flisk finds its templates also when it is installed in a folder with a space or another special character in its path, on Node versions before 20.11 (#1398).
+- A folder inside the project whose name begins with two dots, such as `..notes`, is no longer refused as "outside the project". Paths that really lead out are still refused (#1399).
+- `flisk export` now runs flisk-export 0.13.0 (was 0.10.0). If you committed a `docker-compose.yml` from `flisk export compose`, `flisk export compose --check` can report it as out of date after this update: run `flisk export compose --force` and commit the result.
+- `flisk export compose` now writes every service that has a Dockerfile or an image, publishes ports on `127.0.0.1` unless an `extraPorts` entry sets `bind` or `publish`, and names the services it left out.
+- `flisk export render` now uses Bun commands for Bun projects, writes a Vite frontend without a start script as a static site, exports services that only have an image, and lists required secrets for you to fill in. It no longer guesses `/health` as the health check when `service.json` names none.
+- `flisk export vercel --resource <name>` and `flisk export netlify --resource <name>` write `vercel.json` or `netlify.toml` for one frontend. They only write files and never deploy.
+- `flisk export sevalla`, which the help already listed, now works with the pinned version.
+
 ## 1.4.97 (2026-12-26)
 
 - `flisk resource <name> --type sdk` says when the package is missing from `workspaces` in `package.json`, because services cannot import it until it is there (#1010).
