@@ -1,1 +1,0 @@
-- `flisk resource <name> --type agent --language java` writes an agent in Java 21 with the same session, checkpoint and drain contract as the Bun agent, in files or Postgres.

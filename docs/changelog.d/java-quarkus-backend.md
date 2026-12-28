@@ -1,1 +1,0 @@
-- `flisk resource <name> --type backend --language java` writes a Java 21 service with Quarkus, built into one runnable JAR. You need no Java on your computer. `--framework quarkus`, `flisk create --backend quarkus` and `flisk tool add quarkus` do the same.
