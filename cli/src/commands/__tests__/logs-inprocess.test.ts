@@ -885,6 +885,21 @@ describe("flisk logs (in-process)", () => {
       expect(tilt.runTilt).not.toHaveBeenCalled();
     });
 
+    it.each(["golden-layers-build", "api-image", "shop-image-retry", "provision-db-shop"])(
+      "reads the log of %s, a resource Flisk adds, from the running Tilt",
+      async (name) => {
+        mockDiscovery([{ ...makeResource("api", "backend"), stack: "shop" }]);
+        tilt.runTilt
+          .mockResolvedValueOnce(resourcesJson("api", name))
+          .mockResolvedValueOnce(ok(`${name} | apk add failed\n`));
+
+        const run = await runLogs(["--service", name, "--port", "10351"]);
+
+        expect(run.status).toBeUndefined();
+        expect(run.stdout).toBe(`${name} | apk add failed\n`);
+      },
+    );
+
     it("emits the restart UNKNOWN_RESOURCE code with the valid names in --json", async () => {
       const run = await runLogs(["--json", "--service", "nope"]);
       const envelope = parseEnvelope(run.stdout);

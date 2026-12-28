@@ -44,6 +44,8 @@ export interface ServiceUrl {
   loopbackUrl?: string;
   port?: number;
   status: "running" | "stopped" | "unknown";
+  /** Why a service that does not answer is not ready, from the same run state `flisk status` shows. */
+  reason?: string;
 }
 
 export type StatusValue =

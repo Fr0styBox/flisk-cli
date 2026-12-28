@@ -1,0 +1,4 @@
+- `flisk open` stops at once and says why when the frontend cannot start, because its build or something it waits for failed. It used to wait two minutes.
+- `flisk networks` shows `[failed]` or `[not started: <service> failed]` instead of `[stopped]` when a start went wrong, and `--json` adds a `reason`.
+- `flisk logs -s golden-layers-build`, which `flisk up` suggests after a failed base image build, works. It used to say that the resource does not exist.
+- A failed base image build no longer prints its whole 4,000-character script next to the error.

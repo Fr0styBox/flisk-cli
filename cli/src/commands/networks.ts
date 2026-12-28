@@ -4,7 +4,7 @@ import { execFileSync, spawn } from "node:child_process";
 import chalk from "chalk";
 import { Command, Option } from "commander";
 import { readProjectConfig } from "../generator/template-engine.js";
-import type { ResourceStatus, ServiceUrl } from "../types/index.js";
+import type { ResourceStatus, ServiceRuntimeState, ServiceUrl } from "../types/index.js";
 import { attachNoPositionalHint } from "../utils/command-helpers.js";
 import { getCheckoutDomain, getStackEmoji } from "../utils/constants.js";
 import { createDiscoveryContext } from "../utils/discovery-context.js";
@@ -17,7 +17,11 @@ import {
   getStatusIcon,
   printBoxedHeader,
 } from "../utils/formatting.js";
-import { readSavedHostPortPlan } from "../utils/host-port-config.js";
+import {
+  readSavedHostPortPlan,
+  readSavedTiltPort,
+  resolveRuntimeTiltPort,
+} from "../utils/host-port-config.js";
 import { createHostPortPlan } from "../utils/host-port-plan.js";
 import { createMachineEnvelope, writeMachineError } from "../utils/machine-output.js";
 import { nativeServiceStates } from "../utils/native-runtime.js";
@@ -39,6 +43,7 @@ import {
 } from "../utils/service-urls.js";
 import { stackExists } from "../utils/services.js";
 import { buildServicePorts } from "../utils/status-ports.js";
+import { fetchTiltSnapshot } from "../utils/ui-service-state.js";
 import { sanitizeForShell } from "../utils/validation.js";
 import { findOnPath } from "../utils/which.js";
 
@@ -333,6 +338,16 @@ function nativeReachability(status: ResourceStatus | undefined): ServiceUrl["sta
   return "stopped";
 }
 
+/** The word beside an address that does not answer: a failed service is not the same as one that was stopped. */
+function unreachableLabel(service: ServiceUrl, state: ServiceRuntimeState | undefined): string {
+  if (state?.blockedBy && state.blockedBy.length > 0) {
+    return `not started: ${state.blockedBy.join(", ")} failed`;
+  }
+  if (state?.status === "error") return "failed";
+  if (state?.status === "pending") return "starting";
+  return service.status;
+}
+
 /**
  * Collapse the per-service warnings: when every service's HTTP check failed, N identical "Could not reach" lines become
  * one "N URLs not reachable". Warnings from other checks stay one per line.
@@ -505,6 +520,24 @@ export const networksCommand = addProjectOption(
             };
           });
 
+      // "Stopped" alone hides a failed start, so an address that does not answer is explained by the run's own state.
+      // `flisk up` saves the Tilt port of its run; without one there is no run to ask.
+      const tiltPort =
+        nativeStates === null &&
+        readSavedTiltPort(projectRoot) !== null &&
+        servicesWithUrls.some((s) => s.status !== "running")
+          ? resolveRuntimeTiltPort(projectRoot, { envPort: process.env.TILT_PORT })
+          : null;
+      const states =
+        nativeStates ??
+        (tiltPort === null ? {} : (await fetchTiltSnapshot([...services], tiltPort)).states);
+      for (const service of servicesWithUrls) {
+        const state = states[service.name];
+        if (service.status !== "running" && state?.status === "error" && state.reason) {
+          service.reason = state.reason;
+        }
+      }
+
       const filteredServices = options.stack
         ? servicesWithUrls.filter((s) => s.stack === options.stack)
         : servicesWithUrls;
@@ -605,7 +638,9 @@ export const networksCommand = addProjectOption(
               : chalk.gray(service.url); // Gray out URL if stopped
 
           const statusLabel =
-            service.status !== "running" ? chalk.gray(` [${service.status}]`) : "";
+            service.status !== "running"
+              ? chalk.gray(` [${unreachableLabel(service, states[service.name])}]`)
+              : "";
 
           console.log(`  ${statusEmoji} ${chalk.white(namePart)}  ${urlPart}${statusLabel}`);
           if (service.loopbackUrl) {
@@ -624,10 +659,15 @@ export const networksCommand = addProjectOption(
         chalk.gray("📊 Status: ") +
           chalk.green("✓ Running") +
           " | " +
-          chalk.red("✗ Stopped") +
+          chalk.red("✗ Not running") +
           " | " +
           chalk.gray("? Unknown"),
       );
+      if (
+        filteredServices.some((s) => s.status !== "running" && states[s.name]?.status === "error")
+      ) {
+        console.log(chalk.gray("Run `flisk status` to see why a service failed."));
+      }
 
       if (baseDomain === "localhost") {
         console.log();

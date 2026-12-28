@@ -7,6 +7,7 @@ import type { DiscoveredResource } from "../types/index.js";
 import { probeHostPort } from "../utils/doctor-runtime.js";
 import { FliskError } from "../utils/errors.js";
 import { showDetail, showStep } from "../utils/formatting.js";
+import { findStartFailures } from "../utils/frontend-start-failure.js";
 import {
   getHostPortPlan,
   readSavedTiltPort,
@@ -284,6 +285,39 @@ export function explainFrontendNotInRun(selected: readonly FrontendTarget[]): Na
   };
 }
 
+/** Why none of the frontends can come up without a fix, or null while waiting can still help. */
+export async function explainFrontendStartFailure(
+  projectRoot: string,
+  targets: readonly FrontendTarget[],
+): Promise<NamedResourceProblem | null> {
+  const { resources } = discoverResourcesWithProblems(projectRoot);
+  if (isNativeProject(resources)) return null;
+  const tiltJson = await readTiltUiResources(projectRoot);
+  if (tiltJson === null) return null;
+  const failures = findStartFailures(
+    tiltJson,
+    targets.map((target) => target.name),
+    resources,
+  );
+  if (failures === null) return null;
+  const failedNames = new Set(
+    failures.flatMap(({ name, because }) => (because.length === 0 ? [name] : because)),
+  );
+  return {
+    message: failures
+      .map(({ name, because }) =>
+        because.length === 0
+          ? `${name} did not start: its build failed.`
+          : `${name} did not start, because ${because.join(" and ")} failed.`,
+      )
+      .join("\n"),
+    suggestions: [
+      `See why: flisk logs -s ${[...failedNames].join(" ")}`,
+      "Fix it, run `flisk up`, then try again",
+    ],
+  };
+}
+
 /** True when the URL answers. A booting frontend needs a moment, so this is asked more than once. */
 export async function isFrontendReady(url: string, timeoutMs = 2000): Promise<boolean> {
   try {
@@ -302,12 +336,14 @@ export async function isFrontendReady(url: string, timeoutMs = 2000): Promise<bo
 
 /**
  * The first frontend that answers. Returns undefined when none answers within the wait, so the
- * caller can say so instead of opening a URL that refuses the connection.
+ * caller can say so instead of opening a URL that refuses the connection. `shouldStop` is asked after
+ * each round without an answer, and ends the wait early.
  */
 export async function pickReadyFrontend(
   targets: FrontendTarget[],
   waitMs = 30000,
   onWait?: (elapsedMs: number) => void,
+  shouldStop?: () => Promise<boolean>,
 ): Promise<FrontendTarget | undefined> {
   if (targets.length === 0) return undefined;
   const started = Date.now();
@@ -317,6 +353,7 @@ export async function pickReadyFrontend(
     }
     const elapsed = Date.now() - started;
     if (elapsed >= waitMs) return undefined;
+    if (await shouldStop?.()) return undefined;
     onWait?.(elapsed);
     await new Promise((resolve) => setTimeout(resolve, 2000));
   }
@@ -333,6 +370,21 @@ export async function findReadyFrontend(
 ): Promise<FrontendTarget | undefined> {
   const targets = await listFrontendTargets(projectRoot);
   return pickReadyFrontend(targets, waitMs, onWait);
+}
+
+/** `pickReadyFrontend` for `flisk open`: waits only for a running stack, and only while a frontend can still start. */
+async function waitForFrontend(
+  projectRoot: string,
+  targets: FrontendTarget[],
+  shouldWait: boolean,
+  onWait?: (elapsedMs: number) => void,
+): Promise<{ first?: FrontendTarget; failure: NamedResourceProblem | null }> {
+  let failure: NamedResourceProblem | null = null;
+  const first = await pickReadyFrontend(targets, shouldWait ? 120000 : 0, onWait, async () => {
+    failure = await explainFrontendStartFailure(projectRoot, targets);
+    return failure !== null;
+  });
+  return { ...(first ? { first } : {}), failure };
 }
 
 /**
@@ -384,7 +436,11 @@ export async function openFirstFrontend(
   }
 
   if (options.isPrintOnly) {
-    const first = await pickReadyFrontend(activeTargets, shouldWait ? 120000 : 0);
+    const { first, failure } = await waitForFrontend(projectRoot, activeTargets, shouldWait);
+    if (failure) {
+      new FliskError(failure.message, failure.suggestions).display();
+      return null;
+    }
     if (!first) {
       const target = activeTargets[0];
       console.error(
@@ -411,10 +467,20 @@ export async function openFirstFrontend(
   }
 
   const spinner = startSpinner("Waiting for the frontend to answer...");
-  const first = await pickReadyFrontend(activeTargets, shouldWait ? 120000 : 0, (elapsed) => {
-    spinner.text = `Waiting for the frontend to answer... ${Math.round(elapsed / 1000)}s`;
-  });
+  const { first, failure } = await waitForFrontend(
+    projectRoot,
+    activeTargets,
+    shouldWait,
+    (elapsed) => {
+      spinner.text = `Waiting for the frontend to answer... ${Math.round(elapsed / 1000)}s`;
+    },
+  );
 
+  if (failure) {
+    spinner.fail("The frontend did not start.");
+    new FliskError(failure.message, failure.suggestions).display();
+    return null;
+  }
   if (!first) {
     spinner.fail("No frontend answered yet.");
     const { resources } = discoverResourcesWithProblems(projectRoot);
@@ -539,7 +605,10 @@ export const openCommand = addProjectOption(new Command("open"), "open")
             stoppedProblem.suggestions,
           );
         }
-        const first = await pickReadyFrontend(activeTargets, shouldWait ? 120000 : 0);
+        const { first, failure } = await waitForFrontend(projectRoot, activeTargets, shouldWait);
+        if (failure) {
+          throw new JsonCommandError("FRONTEND_NOT_READY", failure.message, failure.suggestions);
+        }
         if (!first) {
           const target = activeTargets[0];
           throw new JsonCommandError(

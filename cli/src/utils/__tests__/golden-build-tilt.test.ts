@@ -57,8 +57,15 @@ const expectedPulls = (images: string[], tag12: string) =>
 const expectedSharedTags = (tag12: string) =>
   EXPECTED_IMAGES.map((image) => `tag flisk-golden-${goldenKey(image)}:${tag12} ${image}`);
 
-/** The shell script Tilt would run for the golden build resource. */
-function generatedGoldenScript(): string {
+interface GoldenCommand {
+  /** The command line Tilt runs, and prints when it fails. */
+  cmd: string;
+  /** The script that command evaluates. */
+  script: string;
+}
+
+/** The command and script Tilt would run for the golden build resource. */
+function generatedGoldenCommand(): GoldenCommand {
   const project = mkdtempSync(join(tmpdir(), "flisk-golden-tilt-"));
   dirs.push(project);
   writeFileSync(
@@ -76,7 +83,10 @@ build_golden_layers('.')
   const manifest = JSON.parse(result.stdout).Manifests.find(
     (m: { Name: string }) => m.Name === "golden-layers-build",
   );
-  return manifest.DeployTarget.UpdateCmdSpec.args[2];
+  const spec = manifest.DeployTarget.UpdateCmdSpec as { args: string[]; env?: string[] };
+  const prefix = "FLISK_GOLDEN_BUILD=";
+  const script = spec.env?.find((entry) => entry.startsWith(prefix))?.slice(prefix.length);
+  return { cmd: spec.args[2] ?? "", script: script ?? "" };
 }
 
 interface RunGoldenOptions {
@@ -195,11 +205,12 @@ exit 0
   const baseEnv: NodeJS.ProcessEnv = { ...process.env };
   delete baseEnv.FLISK_GOLDEN_REGISTRY;
   if (options.registry !== null) baseEnv.FLISK_GOLDEN_REGISTRY = options.registry ?? "off";
-  const result = spawnSync("sh", ["-c", script], {
+  const result = spawnSync("sh", ["-c", 'eval "$FLISK_GOLDEN_BUILD"'], {
     cwd: project,
     encoding: "utf-8",
     env: {
       ...baseEnv,
+      FLISK_GOLDEN_BUILD: script,
       FAKE_HASH: hash,
       FAKE_SHARED: options.sharedImages ? "1" : "",
       FAKE_PULL_FAILS: (options.pullFails ?? []).join(" "),
@@ -433,7 +444,12 @@ RESULT = get_layer_reference("nonexistent")
 });
 
 describe.skipIf(!hasTilt)("golden layer build script", () => {
-  const script = hasTilt ? generatedGoldenScript() : "";
+  const { cmd, script } = hasTilt ? generatedGoldenCommand() : { cmd: "", script: "" };
+
+  it("gives Tilt a short command, so a failure does not print the whole script", () => {
+    expect(cmd).toBe('eval "$FLISK_GOLDEN_BUILD"');
+    expect(script).toContain("docker buildx bake");
+  });
 
   it("checks every golden tag for the matching hash label and skips the build when they all match", () => {
     const run = runGolden(script, { labelMatches: true });

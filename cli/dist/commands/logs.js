@@ -24,7 +24,7 @@ import { hasNoOwnProcess, unhealthyServiceNames, } from "../utils/status-groups.
 import { isTiltAvailable, runTilt } from "../utils/tilt.js";
 import { compileLogGrep, DEFAULT_LOG_TAIL, filterLogLinesSince, filterLogSource, isTiltConnectionFailure, isValidLogContext, isValidLogSource, isValidSince, isValidTail, LOG_SOURCES, MAX_LOG_TAIL, parseTiltLogLines, parseTiltWebviewLogLines, sinceMilliseconds, } from "../utils/tilt-logs.js";
 import { tiltUnreachableMessage } from "../utils/tilt-unreachable-message.js";
-import { isValidPort } from "../utils/validation.js";
+import { isReservedInfrastructureName, isValidPort } from "../utils/validation.js";
 /** Resource names Tilt knows about, or null when they cannot be listed (the logs call then reports the real error). */
 async function tiltResourceNames(port) {
     try {
@@ -40,6 +40,15 @@ async function tiltResourceNames(port) {
     catch {
         return null;
     }
+}
+/**
+ * A resource Flisk adds itself, such as `golden-layers-build`, the `<service>-image` build or `<stack>-image-retry`.
+ * `flisk up` names them when they fail, and only the running Tilt lists them.
+ */
+function isAddedByFlisk(name, declared) {
+    return (isReservedInfrastructureName(name) ||
+        name.startsWith("provision-db-") ||
+        declared.some((resource) => [resource.name, resource.stack].some((owner) => owner && name.startsWith(`${owner}-`))));
 }
 /** Raw `tilt get uiresources` JSON, or null when Tilt cannot be read. */
 async function tiltResourcesJson(port) {
@@ -415,7 +424,7 @@ export const logsCommand = addProjectOption(attachNoPositionalHint(new Command("
             !tiltfileOrchestration &&
             services.length > 0) {
             const known = projectResources.map((resource) => resource.name);
-            const unknown = services.find((name) => !known.includes(name));
+            const unknown = services.find((name) => !known.includes(name) && !isAddedByFlisk(name, projectResources));
             if (unknown !== undefined) {
                 const error = errorFactories.unknownResource(unknown, known);
                 fail(error.code, error.message, error.exitCode, error.suggestions);

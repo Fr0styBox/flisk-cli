@@ -286,9 +286,10 @@ def build_golden_layers(project_root='.', needed=True):
 
     local_resource(
         resource_name,
-        cmd=cmd,
+        # Tilt repeats the whole command when it fails, so the script travels in the environment: the error stays readable.
+        cmd='eval "$FLISK_GOLDEN_BUILD"',
         cmd_bat=POWERSHELL + [golden_build_script()],
-        env={'FLISK_GOLDEN_CONFIG': encode_json({
+        env={'FLISK_GOLDEN_BUILD': cmd, 'FLISK_GOLDEN_CONFIG': encode_json({
             'df': dockerfile_from_tiltfile,
             'root': context,
             'hash_label': GOLDEN_HASH_LABEL,

@@ -1493,9 +1493,27 @@ function registrationReport(
   };
 }
 
-/** The historical frontend listing: id, display name, kind, verification, command. */
+/**
+ * The frontend listing. A script reads tab-separated rows (id, display name, kind, verification, command). In a terminal
+ * those rows wrap, so a person gets a table with the command, the same for every row, once below it.
+ */
 function printFrontendFrameworks(): void {
-  for (const f of listFrontendFrameworks()) {
+  const frameworks = listFrontendFrameworks();
+  if (process.stdout.isTTY && frameworks.length > 0) {
+    const rows = [
+      ["ID", "FRAMEWORK", "TESTED WITH FLISK UP"],
+      ...frameworks.map((f) => [f.id, f.label, f.verified ? "yes" : "not yet"]),
+    ];
+    const widths = [0, 1].map((column) =>
+      Math.max(...rows.map((row) => (row[column] ?? "").length)),
+    );
+    for (const [id = "", label = "", tested = ""] of rows) {
+      console.log(`${id.padEnd(widths[0] ?? 0)}  ${label.padEnd(widths[1] ?? 0)}  ${tested}`);
+    }
+    console.log("\nUse one with: flisk resource <name> --type frontend --framework <id>");
+    return;
+  }
+  for (const f of frameworks) {
     console.log(
       `${f.id}\t${f.label}\t${f.kind}\t${f.verified ? "verified" : "unverified"}\t${f.command}`,
     );

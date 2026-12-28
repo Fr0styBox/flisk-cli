@@ -11,8 +11,10 @@ import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { captureExit, parseEnvelope } from "../../test-support/index.js";
 import { clearDiscoveryCache } from "../../utils/discovery-context.js";
+import * as hostPortConfig from "../../utils/host-port-config.js";
 import * as hostPortPlan from "../../utils/host-port-plan.js";
 import * as portAssignment from "../../utils/port-assignment.js";
+import * as uiServiceState from "../../utils/ui-service-state.js";
 import { checkServiceStatus, determineDefaultDomain, networksCommand } from "../networks.js";
 
 vi.mock("node:child_process", async (importOriginal) => {
@@ -555,6 +557,44 @@ describe("networksCommand and helpers", () => {
       expect(output).toContain("http://api.localhost:80/api/orders");
       expect(output).toContain("[stopped]");
       expect(output).toContain("export FLISK_PUBLIC_HOST=flisk-project.localhost");
+    });
+
+    it("says which service failed and which one waits for it, instead of [stopped]", async () => {
+      setupProject("shop", [
+        { name: "web", appType: "frontend", stack: "shop", port: 5173 },
+        { name: "orders-api", appType: "backend", stack: "shop", port: 4000 },
+      ]);
+      mockDockerDown();
+      vi.mocked(globalThis.fetch).mockRejectedValue(new Error("connection refused"));
+      vi.spyOn(hostPortConfig, "readSavedTiltPort").mockReturnValue(10350);
+      vi.spyOn(hostPortConfig, "resolveRuntimeTiltPort").mockReturnValue(10350);
+      vi.spyOn(uiServiceState, "fetchTiltSnapshot").mockResolvedValue({
+        running: true,
+        states: {
+          "orders-api": { status: "error", reason: "bun install failed" },
+          web: { status: "error", reason: "orders-api failed", blockedBy: ["orders-api"] },
+        },
+      });
+      const lines = captureLogLines();
+
+      await networksCommand.parseAsync(["node", "flisk"], { from: "node" });
+
+      const output = stripVTControlCharacters(lines.join("\n"));
+      expect(output).toMatch(/orders-api .*\[failed\]/);
+      expect(output).toMatch(/web .*\[not started: orders-api failed\]/);
+      expect(output).toContain("Run `flisk status` to see why a service failed.");
+
+      lines.length = 0;
+      await networksCommand.parseAsync(["node", "flisk", "--json"], { from: "node" });
+      expect(parseEnvelope(lines.join("\n")).data.services).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            name: "orders-api",
+            status: "stopped",
+            reason: "bun install failed",
+          }),
+        ]),
+      );
     });
 
     it.each(["missing", "", " "])("rejects invalid --stack %j in --json mode", async (stack) => {

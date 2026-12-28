@@ -36,7 +36,7 @@ Lab 1 checks that all of this works. On Windows, use WSL2 Ubuntu ([WSL2 setup](.
 | [8. Logs, restart, and the dashboard](08-logs-restart-dashboard.md) | Look inside a running stack | 5 min |
 | [9. What Flisk wrote, and drift](09-generated-files-and-drift.md) | Explore the generated files and see why hand edits are blocked | 10 min |
 | [10. Change a service.json](10-change-a-service-json.md) | Change a port and a startup order | 10 min |
-| [11. More kinds of service](11-more-kinds-of-service.md) | Add a worker, an MCP tools server, and an AI agent | 10 min |
+| [11. More kinds of service](11-more-kinds-of-service.md) | Add a worker, an MCP tools server, and an AI agent, and call them | 15 min |
 | [12. Work with an AI agent](12-work-with-an-ai-agent.md) | Let your coding agent drive Flisk | 10 min |
 | [13. Stop, clean up, and what next](13-stop-clean-up-next.md) | Shut down, upgrade, and decide where to go | 5 min |
 

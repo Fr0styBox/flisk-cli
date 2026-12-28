@@ -325,6 +325,80 @@ describe("openFirstFrontend, in process", () => {
     expect(openUrl).toHaveBeenCalledWith("http://localhost:3002");
   });
 
+  describe("a frontend that cannot start", () => {
+    const uiResources = (
+      statuses: Record<string, { updateStatus: string; runtimeStatus: string }>,
+    ): string =>
+      JSON.stringify({
+        items: Object.entries(statuses).map(([name, status]) => ({ metadata: { name }, status })),
+      });
+    const BROKEN = { updateStatus: "error", runtimeStatus: "pending" };
+    const WAITING = { updateStatus: "pending", runtimeStatus: "pending" };
+
+    beforeEach(() => {
+      answer(() => 502);
+      vi.mocked(probeHostPort).mockResolvedValue("in-use");
+    });
+
+    it("stops at once when the base images it waits for failed", async () => {
+      const root = shopProject();
+      vi.mocked(tiltGetUiResources).mockResolvedValue(
+        uiResources({ "golden-layers-build": BROKEN, admin: WAITING, storefront: WAITING }),
+      );
+      const started = Date.now();
+
+      expect(await open(root)).toBeNull();
+
+      expect(Date.now() - started).toBeLessThan(2000);
+      expect(stderr).toContain("storefront did not start, because golden-layers-build failed.");
+      expect(stderr).toContain("flisk logs -s golden-layers-build");
+    });
+
+    it("stops during the wait when its own build fails", async () => {
+      const root = projectWith("demo-shop", makeResource("storefront", "frontend"));
+      const building = uiResources({
+        storefront: { updateStatus: "in_progress", runtimeStatus: "pending" },
+      });
+      vi.mocked(tiltGetUiResources)
+        .mockResolvedValueOnce(building)
+        .mockResolvedValueOnce(building)
+        .mockResolvedValue(uiResources({ storefront: BROKEN }));
+      const started = Date.now();
+
+      expect(await open(root)).toBeNull();
+
+      expect(Date.now() - started).toBe(2000);
+      expect(stderr).toContain("storefront did not start: its build failed.");
+    });
+
+    it.each([
+      ["a container that crashed", { storefront: { updateStatus: "ok", runtimeStatus: "error" } }],
+      [
+        "the container from before a failed rebuild",
+        { storefront: { updateStatus: "error", runtimeStatus: "ok" } },
+      ],
+      ["another frontend that still builds", { storefront: BROKEN, admin: WAITING }],
+      [
+        "a running frontend whose backend build failed",
+        { "orders-api": BROKEN, storefront: { updateStatus: "ok", runtimeStatus: "ok" } },
+      ],
+    ])("keeps waiting for %s", async (_name, statuses) => {
+      const root = projectWith(
+        "demo-shop",
+        makeResource("orders-api", "backend"),
+        makeResource("storefront", "frontend", { dependsOn: ["orders-api"] }),
+        ...("admin" in statuses ? [makeResource("admin", "frontend")] : []),
+      );
+      vi.mocked(tiltGetUiResources).mockResolvedValue(uiResources(statuses));
+      const started = Date.now();
+
+      expect(await open(root)).toBeNull();
+
+      expect(Date.now() - started).toBeGreaterThanOrEqual(120000);
+      expect(stderr).not.toContain("did not start");
+    });
+  });
+
   it("fails immediately for a container project when Tilt marks the target frontend Disabled", async () => {
     const root = shopProject();
     vi.mocked(tiltGetUiResources).mockResolvedValue(

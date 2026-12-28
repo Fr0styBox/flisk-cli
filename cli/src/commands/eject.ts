@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import chalk from "chalk";
 import { Command } from "commander";
 import type { DiscoveredResource, JsonCommandResult } from "../types/index.js";
@@ -175,6 +175,23 @@ function localServiceRows(resources: readonly DiscoveredResource[]): LocalServic
   });
 }
 
+/** How many folder levels below the project root the dry run names; `.flisk/.flisk-out/<folder>` is the third. */
+const DRY_RUN_FOLDER_DEPTH = 3;
+
+/** One line per file near the top, and one line with a count for each folder below: a project has some 200 of them. */
+export function groupByFolder(files: readonly string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const file of files) {
+    const parts = file.split(sep);
+    const isNearTop = parts.length <= DRY_RUN_FOLDER_DEPTH;
+    const key = isNearTop ? file : `${parts.slice(0, DRY_RUN_FOLDER_DEPTH).join(sep)}${sep}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].map(([key, count]) =>
+    key.endsWith(sep) ? `${key} (${count} ${count === 1 ? "file" : "files"})` : key,
+  );
+}
+
 /**
  * What `flisk eject --json` reports. `created`: EJECTED.md was written by this run, so always
  * false in a dry run; `wouldCreate` lists what a dry run would write. `generatedFiles` are
@@ -315,7 +332,8 @@ export const ejectCommand = addProjectOption(
               ? "Service files, left where they are (not generated):"
               : "Generated files, left where they are (git-ignored):",
           );
-          for (const path of files) console.log(`  ${path}`);
+          for (const line of isNative ? files : groupByFolder(files)) console.log(`  ${line}`);
+          if (!isNative) console.log("  (every file: flisk eject --dry-run --json)");
           if (userTiltfile.length > 0) {
             console.log("Root Tiltfile, left where it is (not generated, not git-ignored):");
             for (const path of userTiltfile) console.log(`  ${path}`);

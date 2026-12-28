@@ -51,13 +51,16 @@ export declare function explainUnopenableName(name: string, { targets, resources
 export declare function explainFrontendStopped(projectRoot: string, selected: readonly FrontendTarget[]): NamedResourceProblem | null;
 /** Explains why `flisk open` is failing immediately when the target frontend is excluded from the active run. */
 export declare function explainFrontendNotInRun(selected: readonly FrontendTarget[]): NamedResourceProblem;
+/** Why none of the frontends can come up without a fix, or null while waiting can still help. */
+export declare function explainFrontendStartFailure(projectRoot: string, targets: readonly FrontendTarget[]): Promise<NamedResourceProblem | null>;
 /** True when the URL answers. A booting frontend needs a moment, so this is asked more than once. */
 export declare function isFrontendReady(url: string, timeoutMs?: number): Promise<boolean>;
 /**
  * The first frontend that answers. Returns undefined when none answers within the wait, so the
- * caller can say so instead of opening a URL that refuses the connection.
+ * caller can say so instead of opening a URL that refuses the connection. `shouldStop` is asked after
+ * each round without an answer, and ends the wait early.
  */
-export declare function pickReadyFrontend(targets: FrontendTarget[], waitMs?: number, onWait?: (elapsedMs: number) => void): Promise<FrontendTarget | undefined>;
+export declare function pickReadyFrontend(targets: FrontendTarget[], waitMs?: number, onWait?: (elapsedMs: number) => void, shouldStop?: () => Promise<boolean>): Promise<FrontendTarget | undefined>;
 /**
  * The first frontend of the project that answers, or undefined when none does. With a wait of
  * zero this is a cheap "is a stack for this project already running?" check.

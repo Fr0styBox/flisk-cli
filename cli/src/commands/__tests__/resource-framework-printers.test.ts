@@ -228,4 +228,28 @@ describe("printFrameworkInventory for database and queue", () => {
       "Use --type frontend, backend, database, queue, storage, mail or payment to list frameworks",
     );
   });
+
+  it("prints a narrow table in a terminal, with the command once", async () => {
+    listMocks.listFrontendFrameworks.mockReturnValue([
+      { id: "react", label: "React", kind: "vite-spa", verified: true, command: "" },
+      { id: "next", label: "Next.js", kind: "server", verified: false, command: "" },
+    ]);
+    const isTTY = process.stdout.isTTY;
+    process.stdout.isTTY = true;
+    try {
+      const { stdout } = await runFrameworkListing(["--type", "frontend", "--frameworks"]);
+      expect(stdout).toBe(
+        [
+          "ID     FRAMEWORK  TESTED WITH FLISK UP",
+          "react  React      yes",
+          "next   Next.js    not yet",
+          "",
+          "Use one with: flisk resource <name> --type frontend --framework <id>",
+          "",
+        ].join("\n"),
+      );
+    } finally {
+      process.stdout.isTTY = isTTY;
+    }
+  });
 });

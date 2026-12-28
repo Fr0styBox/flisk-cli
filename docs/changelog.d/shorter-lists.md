@@ -1,0 +1,2 @@
+- `flisk eject --dry-run` counts the files of a folder instead of listing some 200 of them. `--json` still lists every file.
+- `flisk resource --type frontend --frameworks` prints a table that fits a terminal. Piped output keeps its tab-separated rows.

@@ -19,6 +19,8 @@ interface LocalServiceRow {
  * Docker files are involved in that runtime.
  */
 export declare function nativeEjectedContent(services: readonly LocalServiceRow[]): string;
+/** One line per file near the top, and one line with a count for each folder below: a project has some 200 of them. */
+export declare function groupByFolder(files: readonly string[]): string[];
 /**
  * What `flisk eject --json` reports. `created`: EJECTED.md was written by this run, so always
  * false in a dry run; `wouldCreate` lists what a dry run would write. `generatedFiles` are

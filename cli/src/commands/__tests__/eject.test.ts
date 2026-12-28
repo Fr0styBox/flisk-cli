@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { captureExit, parseEnvelope, runCommandInProcess } from "../../test-support/index.js";
 import { promptConfirm } from "../../utils/prompt.js";
@@ -101,6 +101,23 @@ describe("flisk eject", () => {
     expect(dryRunOutput).toContain("Would write:\n  EJECTED.md");
     expect(dryRunOutput).not.toContain("written");
     expect(existsSync(join(tempDir, "EJECTED.md"))).toBe(false);
+  });
+
+  it("counts the files of a generated folder in the dry-run text and keeps every path in --json", async () => {
+    const engine = join(".flisk", ".flisk-out", "flisk-cli-ext");
+    mkdirSync(join(tempDir, engine, "runtime", "engine"), { recursive: true });
+    writeFileSync(join(tempDir, engine, "manifest.json"), "{}\n");
+    writeFileSync(join(tempDir, engine, "runtime", "engine", "a.star"), "\n");
+
+    const text = (await runCommandInProcess(ejectCommand, ["--dry-run"], tempDir)).stdout;
+    expect(text).toContain(`  ${engine}${sep} (2 files)\n`);
+    expect(text).toContain("every file: flisk eject --dry-run --json");
+    expect(text).not.toContain("a.star");
+
+    const json = await runCommandInProcess(ejectCommand, ["--dry-run", "--json"], tempDir);
+    expect(parseEnvelope(json.stdout).data.generatedFiles).toContain(
+      join(engine, "runtime", "engine", "a.star"),
+    );
   });
 
   it("lists files only in dry-run, never the directories that hold them (#98)", async () => {
