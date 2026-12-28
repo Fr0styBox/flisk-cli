@@ -33,4 +33,6 @@ export interface BackendLanguageProvider {
   installHint: string;
   /** What `--type worker` writes in this language, and runs. Without it the language has backends only. */
   worker?: { devCommand: string; createFiles(name: string): BackendLanguageFile[] };
+  /** What `--type mcp` writes in this language, and runs. */
+  mcp?: { devCommand: string; createFiles(name: string): BackendLanguageFile[] };
 }

@@ -4,6 +4,7 @@ import {
   LOCAL_FRONTEND_CORS_REASON,
   LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH,
 } from "../utils/generated-cors.js";
+import { createJavaMcpFiles } from "./java-mcp.js";
 import { createJavaWorkerFiles, JAVA_WORKER_DEV_COMMAND } from "./java-worker.js";
 import type { BackendLanguageProvider } from "./types.js";
 
@@ -36,6 +37,12 @@ export const javaBackendProvider: BackendLanguageProvider = {
   worker: {
     devCommand: JAVA_WORKER_DEV_COMMAND,
     createFiles: (name) => createJavaWorkerFiles(name, JAVA_RELEASE),
+  },
+  mcp: {
+    devCommand: JAVA_DEV_COMMAND,
+    // The backend's own pom.xml, with the MCP extension in place of the REST one.
+    createFiles: (name) =>
+      createJavaMcpFiles(name, javaBackendProvider.createFiles?.(name)[0]?.content ?? ""),
   },
   createFiles(name) {
     return [

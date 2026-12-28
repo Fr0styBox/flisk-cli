@@ -175,9 +175,12 @@ export function resolveBackendFramework(resourceType, frameworkId, language) {
                 "Drop --framework, or use --type backend --framework <id>",
             ]);
         }
+        // A language that scaffolds MCP servers brings its own files.
+        if (language?.mcp)
+            return undefined;
         if (language?.createFiles) {
             throw new FliskError(`--language ${language.id} cannot be combined with --type mcp.`, [
-                "An mcp resource is a Bun service; drop --language",
+                `${language.id} has no MCP server scaffold; drop --language`,
             ]);
         }
         return mcpBackendProvider;

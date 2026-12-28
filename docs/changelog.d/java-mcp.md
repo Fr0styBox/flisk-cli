@@ -1,0 +1,1 @@
+- `flisk resource <name> --type mcp --language java` writes an MCP server in Java 21 on Quarkus, with an `echo` tool, a prompt and a test.

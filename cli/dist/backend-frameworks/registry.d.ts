@@ -56,4 +56,5 @@ export declare function getBackendFramework(frameworkId?: string): BackendFramew
 export declare function resolveBackendFramework(resourceType: string, frameworkId?: string, language?: {
     id: string;
     createFiles?: unknown;
+    mcp?: unknown;
 }): BackendFrameworkProvider | undefined;

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Flisk Landscape contributors
 // SPDX-License-Identifier: MIT
 import { LOCAL_FRONTEND_CORS_REASON, LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH, } from "../utils/generated-cors.js";
+import { createJavaMcpFiles } from "./java-mcp.js";
 import { createJavaWorkerFiles, JAVA_WORKER_DEV_COMMAND } from "./java-worker.js";
 /** The long-term-support line: Quarkus 4.0 is newer, but each of its minor releases is supported for weeks, not a year. */
 export const QUARKUS_VERSION = "3.40.2";
@@ -27,6 +28,11 @@ export const javaBackendProvider = {
     worker: {
         devCommand: JAVA_WORKER_DEV_COMMAND,
         createFiles: (name) => createJavaWorkerFiles(name, JAVA_RELEASE),
+    },
+    mcp: {
+        devCommand: JAVA_DEV_COMMAND,
+        // The backend's own pom.xml, with the MCP extension in place of the REST one.
+        createFiles: (name) => createJavaMcpFiles(name, javaBackendProvider.createFiles?.(name)[0]?.content ?? ""),
     },
     createFiles(name) {
         return [

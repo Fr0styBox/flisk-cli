@@ -281,7 +281,14 @@ It builds the same `target/app.jar`, so the image, the package cache and the reb
 `flisk resource jobs --type worker --language java --stack shop` writes a background worker: `pom.xml`, `Worker.java` (a polling loop with one demo
 job to replace with your queue) and a JUnit test. A worker serves no HTTP, so it uses neither Quarkus nor Spring Boot, as the Bun worker uses no web
 framework. It builds the same `target/app.jar` as a Java backend, so the image, `flisk restart` and `dev.liveReload` work the same way. With `--local` it runs
-`mvn compile exec:java`. Agents and MCP servers are not available in Java yet.
+`mvn compile exec:java`.
+
+### An MCP server in Java
+
+`flisk resource tools --type mcp --language java --stack shop` writes an MCP server on the
+[Quarkus MCP server extension](https://docs.quarkiverse.io/quarkus-mcp-server/dev/). It keeps the Bun server's contract: Streamable HTTP at `/mcp`,
+an `echo` tool and an `echo_message` prompt in `Tools.java`, `/health`, `/icon-512.png` and a guard that refuses a Host or Origin that is not local.
+Agents are not available in Java yet.
 
 ## Node.js
 

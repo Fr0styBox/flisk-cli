@@ -206,7 +206,7 @@ export function getBackendFramework(frameworkId?: string): BackendFrameworkProvi
 export function resolveBackendFramework(
   resourceType: string,
   frameworkId?: string,
-  language?: { id: string; createFiles?: unknown },
+  language?: { id: string; createFiles?: unknown; mcp?: unknown },
 ): BackendFrameworkProvider | undefined {
   // `mcp` is a resource type with one fixed scaffold, so a framework choice does not apply to it.
   if (resourceType === "mcp") {
@@ -216,9 +216,11 @@ export function resolveBackendFramework(
         "Drop --framework, or use --type backend --framework <id>",
       ]);
     }
+    // A language that scaffolds MCP servers brings its own files.
+    if (language?.mcp) return undefined;
     if (language?.createFiles) {
       throw new FliskError(`--language ${language.id} cannot be combined with --type mcp.`, [
-        "An mcp resource is a Bun service; drop --language",
+        `${language.id} has no MCP server scaffold; drop --language`,
       ]);
     }
     return mcpBackendProvider;

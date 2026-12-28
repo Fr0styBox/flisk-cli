@@ -351,6 +351,35 @@ describe("flisk resource --language", () => {
     expect(create("go-jobs", "go").status).toBe(1);
   }, 30000);
 
+  it("scaffolds a Java MCP server, and refuses one in a language without it", () => {
+    const create = (name: string, language: string) =>
+      flisk(
+        ["resource", name, "--type", "mcp", "--language", language, "--stack", "shop"],
+        projectRoot,
+      );
+    const created = create("tools", "java");
+    expect(created.status, created.stderr).toBe(0);
+    expect(service("tools")).toMatchObject({
+      appType: "mcp",
+      language: "java",
+      healthCheckPath: "/health",
+      dev: { command: "mvn quarkus:dev -Ddebug=false" },
+    });
+    expect(listFiles(dir("tools"))).toEqual([
+      ".gitignore",
+      "pom.xml",
+      "service.json",
+      "src/main/java/app/Tools.java",
+      "src/main/java/app/Web.java",
+      "src/main/resources/application.properties",
+      "src/test/java/app/McpTest.java",
+    ]);
+    const pom = readFileSync(join(dir("tools"), "pom.xml"), "utf8");
+    expect(pom).toContain("<artifactId>quarkus-mcp-server-http</artifactId>");
+    expect(pom).not.toContain("quarkus-rest-jackson");
+    expect(create("py-tools", "python").status).toBe(1);
+  }, 30000);
+
   it("scaffolds Node with node:http, node:test, and no Dockerfile of its own", () => {
     const root = scaffoldBackend("node", "node-api");
     // The generated Dockerfile copies package*.json into an empty directory and runs `npm ci`, which fails without a

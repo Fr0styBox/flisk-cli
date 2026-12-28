@@ -52,11 +52,12 @@ export function getBackendLanguage(languageId) {
 export function resolveBackendLanguage(resourceType, languageId) {
     if (resourceType !== "backend") {
         if (languageId !== undefined) {
-            const provider = resourceType === "worker" ? getBackendLanguage(languageId) : undefined;
-            // The worker's own files and command, under the language's id, ignore list and hints.
-            if (provider?.worker)
-                return { ...provider, ...provider.worker };
-            throw new FliskError("--language can only be used with --type backend, or --type worker with java.", ["Add --type backend, or drop --language for this resource type"]);
+            const role = resourceType === "worker" || resourceType === "mcp" ? resourceType : undefined;
+            const provider = role ? getBackendLanguage(languageId) : undefined;
+            // The type's own files and command, under the language's id, ignore list and hints.
+            if (role && provider?.[role])
+                return { ...provider, ...provider[role] };
+            throw new FliskError("--language can only be used with --type backend, or --type worker or mcp with java.", ["Add --type backend, or drop --language for this resource type"]);
         }
         return undefined;
     }

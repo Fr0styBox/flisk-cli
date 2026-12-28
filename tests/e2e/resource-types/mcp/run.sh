@@ -8,6 +8,7 @@
 #
 #   tests/e2e/resource-types/mcp/run.sh all            every case in order, then cleanup
 #   tests/e2e/resource-types/mcp/run.sh P1 P2 P3       single cases
+#   LANGUAGE=java tests/e2e/resource-types/mcp/run.sh all   the Java MCP server instead of the Bun one
 # Needs: flisk on PATH, Docker, Tilt, Node 22+, jq, curl, and network access (P3 installs the MCP SDK into a temp directory).
 set -euo pipefail
 
@@ -28,7 +29,7 @@ mcp_healthy() { [[ "$(traefik_request "$RES" /health -o /dev/null -w '%{http_cod
 
 P1() { # scaffold the mcp resource
   log "P1 scaffold an mcp resource"
-  common_scaffold mcp "$RES" --stack "$STACK" --yes
+  common_scaffold mcp "$RES" ${LANGUAGE:+--language "$LANGUAGE"} --stack "$STACK" --yes
 }
 
 P2() { # flisk up, listed as an mcp resource, healthy through Traefik

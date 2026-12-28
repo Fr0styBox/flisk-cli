@@ -1611,7 +1611,7 @@ export const resourceCommand = addProjectOption(
   )
   .option(
     "--language <id>",
-    "Backend language: bun (default), python, go, rust, node, rattle, java (java also for --type worker)",
+    "Backend language: bun (default), python, go, rust, node, rattle, java (java also for --type worker and mcp)",
   )
   .option(
     "-s, --stack <stack>",

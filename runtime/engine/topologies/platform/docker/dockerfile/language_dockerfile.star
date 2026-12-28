@@ -383,7 +383,8 @@ def _rattle_template_args(res_path, port, dev):
 #   package_json:   whether the service has a package.json for the health check to read.
 #   live_update:    "sync" copies edits into the running container, where the process reloads itself. "rebuild" rebuilds
 #                   the image, because the program is compiled into it. "opt_in" rebuilds unless `dev.liveReload` is set.
-#   worker:         True when `--type worker` exists in this language. It uses the same image; Compose disables the HTTP probe.
+#   also_app_types: the types besides `backend` this language scaffolds. They use the same image; Compose disables the HTTP probe
+#                   for a worker.
 LANGUAGES = {
     "python": {
         "template": _PYTHON,
@@ -426,7 +427,7 @@ LANGUAGES = {
         "required_files": ["pom.xml"],
         "package_json": False,
         "live_update": "opt_in",
-        "worker": True,
+        "also_app_types": ["worker", "mcp"],
     },
 }
 
@@ -473,14 +474,14 @@ def is_next_frontend(manifest):
 
 def is_provider_owned_language(manifest):
     """True when the manifest selects a provider-owned language (a missing language means Bun): a backend in any of them,
-    or a worker in one that says `worker`."""
+    or another type the language lists in `also_app_types`."""
     if not manifest:
         return False
     language = manifest.get("language", "bun")
     if language not in PROVIDER_OWNED_LANGUAGES:
         return False
     app_type = manifest.get("appType", "backend")
-    return app_type == "backend" or (app_type == "worker" and LANGUAGES[language].get("worker", False))
+    return app_type == "backend" or app_type in LANGUAGES[language].get("also_app_types", [])
 
 
 def opt_in_live_reload_enabled(manifest):

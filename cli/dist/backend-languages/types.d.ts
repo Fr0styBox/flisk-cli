@@ -33,4 +33,9 @@ export interface BackendLanguageProvider {
         devCommand: string;
         createFiles(name: string): BackendLanguageFile[];
     };
+    /** What `--type mcp` writes in this language, and runs. */
+    mcp?: {
+        devCommand: string;
+        createFiles(name: string): BackendLanguageFile[];
+    };
 }
