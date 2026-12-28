@@ -55,3 +55,5 @@ keychan = "keychan"
 caf = "caf"
 # Intentional misspelled service.json key in the typo-suggestion tests and docs.
 comand = "comand"
+# Vert.x, the toolkit under Quarkus: the Java MCP scaffold imports io.vertx packages.
+vertx = "vertx"
