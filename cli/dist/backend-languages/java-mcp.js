@@ -164,6 +164,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.Test;
 
@@ -191,7 +192,8 @@ class McpTest {
     void answersAClientThatAcceptsOnlyJson() {
         given().contentType("application/json").accept("application/json")
                 .body("{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"tools/list\\"}")
-                .post("/mcp").then().statusCode(200).body(containsString("echo"));
+                .post("/mcp").then().statusCode(200)
+                .contentType(ContentType.JSON).body("result.tools[0].name", equalTo("echo"));
     }
 
     @Test
