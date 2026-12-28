@@ -427,7 +427,7 @@ LANGUAGES = {
         "required_files": ["pom.xml"],
         "package_json": False,
         "live_update": "opt_in",
-        "also_app_types": ["worker", "mcp"],
+        "also_app_types": ["worker", "mcp", "agent"],
     },
 }
 

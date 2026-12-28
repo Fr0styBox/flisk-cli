@@ -206,7 +206,7 @@ export function getBackendFramework(frameworkId?: string): BackendFrameworkProvi
 export function resolveBackendFramework(
   resourceType: string,
   frameworkId?: string,
-  language?: { id: string; createFiles?: unknown; mcp?: unknown },
+  language?: { id: string; createFiles?: unknown; mcp?: unknown; agent?: unknown },
 ): BackendFrameworkProvider | undefined {
   // `mcp` is a resource type with one fixed scaffold, so a framework choice does not apply to it.
   if (resourceType === "mcp") {
@@ -234,9 +234,11 @@ export function resolveBackendFramework(
         "An agent resource is scaffolded by an agent runtime; use --runtime <id> instead",
       ]);
     }
+    // A language that scaffolds agents brings its own files.
+    if (language?.agent) return undefined;
     if (language?.createFiles) {
       throw new FliskError(`--language ${language.id} cannot be combined with --type agent.`, [
-        "An agent resource is a Bun service; drop --language",
+        `${language.id} has no agent scaffold; drop --language`,
       ]);
     }
     return resolveAgentRuntime();

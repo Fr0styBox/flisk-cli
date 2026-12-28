@@ -33,7 +33,7 @@ Sources: [Quarkus](https://endoflife.date/quarkus-framework), [Spring Boot](http
 3. Use Java 21, Quarkus 3.40 LTS and Spring Boot 4.2. The scaffold pins exact versions, so a new project builds the same way every time.
 4. Build with Maven. The user needs neither Java nor Maven installed for `flisk up`: the image has both.
 5. Both frameworks build one runnable file, `target/app.jar`. The engine therefore needs one Dockerfile for Java, not one for each framework.
-6. Both keep the contract every backend has: `GET /health`, the port from `PORT`, and calls from a browser allowed only from the project's own `*.localhost` pages.
+6. Both keep the contract every backend has: `GET /health`, the port from `PORT`, and calls from a browser allowed only from `*.localhost` pages, as in the other backends.
 7. Until reload on save is built, saving a file rebuilds the image, as for Rust. Reload comes later behind `dev.liveReload`, the switch Go already has.
 8. Ship in this order, each in its own pull request: Quarkus, Spring Boot, reload on save, then Java for workers, agents and MCP servers.
 

@@ -8,6 +8,7 @@
 #   tests/e2e/resource-types/agent/run.sh <case> [<case> ...]   e.g.  run.sh A1 A2 A3
 #   tests/e2e/resource-types/agent/run.sh all                   every case in order, then cleanup
 #   tests/e2e/resource-types/agent/run.sh list | self-check | diagnostics | cleanup
+#   LANGUAGE=java tests/e2e/resource-types/agent/run.sh all   the Java agent instead of the Bun one
 #
 # Needs: flisk on PATH, Docker, Tilt, Node 22+, jq, curl. The distribution and docs checks (D1-D3) need no stack: they live in
 # tests/e2e/static/skills-and-docs.sh and run in make test-shell, not here.
@@ -51,7 +52,8 @@ agent_stub() { with_stub "$(agent_port)" "$@"; } # <mode> [args...]: a stub stan
 A1() { # scaffold the project and the agent
   log "A1 scaffold: flisk project --yes, flisk resource $AGENT --type agent"
   # common.sh scaffolds the project and the agent resource; --stack puts the agent on the stack this suite boots.
-  common_scaffold agent "$AGENT" --stack "$STACK" --yes
+  common_scaffold agent "$AGENT" ${LANGUAGE:+--language "$LANGUAGE"} --stack "$STACK" --yes
+  if [[ "${LANGUAGE:-}" = java ]]; then patch_java_turn; return; fi
   local src="$DIR/services/$STACK/$AGENT/src/index.ts"
   [[ -f "$src" ]] || die "scaffolded agent source missing: $src"
   # The scaffold tells you to replace runTurn. Do what a user does: report which instance answered (for the sticky-routing
@@ -73,6 +75,29 @@ fs.writeFileSync(file, text.replace(marker, [
 JS
   grep -q "slow turn started" "$src" || die "runTurn patch not applied"
   echo "scaffolded $DIR (agent $AGENT in stack $STACK)"
+}
+
+# The same two changes to the Java agent's Turn.java: a slow turn on request, and the instance in the reply.
+patch_java_turn() {
+  local src="$DIR/services/$STACK/$AGENT/src/main/java/app/Turn.java"
+  [[ -f "$src" ]] || die "scaffolded agent source missing: $src"
+  node - "$src" <<'JS'
+const fs = require("node:fs");
+const file = process.argv[2];
+const text = fs.readFileSync(file, "utf8");
+const marker = 'return "received " + input + " (turn " + (checkpoint.messages().size() + 1) / 2 + ")";';
+if (!text.includes(marker)) { console.error("scaffold Turn.run changed; update tests/e2e/resource-types/agent/run.sh"); process.exit(1); }
+fs.writeFileSync(file, text.replace(marker, [
+  'if (input.startsWith("slow:")) {',
+  '            System.out.println("[e2e] slow turn started");',
+  '            Thread.sleep(Long.parseLong(input.substring(5)));',
+  '        }',
+  '        return "received " + input + " (turn " + (checkpoint.messages().size() + 1) / 2 + ") from "',
+  '                + System.getenv().getOrDefault("HOSTNAME", "unknown");',
+].join("\n")));
+JS
+  grep -q "slow turn started" "$src" || die "Turn.java patch not applied"
+  echo "scaffolded $DIR (Java agent $AGENT in stack $STACK)"
 }
 
 A2() { # flisk up, poll until the agent is ready
@@ -381,13 +406,17 @@ N1() { # a local-process agent: `flisk resource --type agent --local`, `flisk up
   rm -rf "$DIR"; mkdir -p "$DIR"; (cd "$DIR" && git init -q .)
   run n1-project project --yes
   [[ "$RC" -eq 0 ]] || die "flisk project --yes exited $RC"
-  run n1-resource resource nbot --type agent --local --yes
+  run n1-resource resource nbot --type agent ${LANGUAGE:+--language "$LANGUAGE"} --local --yes
   [[ "$RC" -eq 0 ]] || die "flisk resource nbot --type agent --local exited $RC"
   local svc_dir="$DIR/services/main/nbot"
   jq -e '.command and (.agent.durability == "files")' "$svc_dir/service.json" >/dev/null \
     || die "service.json is not a command service with files durability"
   [[ ! -f "$svc_dir/Dockerfile" ]] || die "--local agent still has a Dockerfile"
-  grep -q "'localhost'" "$svc_dir/src/index.ts" || die "agent does not bind localhost"
+  if [[ "${LANGUAGE:-}" = java ]]; then
+    grep -q '"localhost", port' "$svc_dir/src/main/java/app/Agent.java" || die "agent does not bind localhost"
+  else
+    grep -q "'localhost'" "$svc_dir/src/index.ts" || die "agent does not bind localhost"
+  fi
   local port; port="$(jq -r .port "$svc_dir/service.json")"
   echo "nbot port: $port"
   # The files-durability runtime imports only Node built-ins: nothing to install, nothing to pull.

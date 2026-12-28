@@ -1155,7 +1155,7 @@ export const resourceCommand = addProjectOption(addResourceListHint(addYesOption
     .option("-t, --type <type>", `Resource type: ${formatCreatableResourceTypes()}`, DEFAULT_RESOURCE_TYPE)
     .option("--framework <id>", "Framework: frontend react (default), vue, svelte, preact, lit, solid, qwik, vanilla, tanstack-router, next; backend hono (default), express, elysia, fastify, nestjs, koa, h3, fastapi (the Python backend), quarkus or spring-boot (the Java backends) (list them with --frameworks); database postgres (default, the shared Flisk Postgres), redis, qdrant, mlflow, mysql, mongodb, clickhouse; queue nats (default), rabbitmq; storage minio (default); mail mailpit (default); payment stripe-mock (default)")
     .option("--frameworks", "List registered frameworks for the resource type and exit (--type frontend, --type backend, --type database, --type queue, --type storage, --type mail, --type payment)")
-    .option("--language <id>", "Backend language: bun (default), python, go, rust, node, rattle, java (java also for --type worker and mcp)")
+    .option("--language <id>", "Backend language: bun (default), python, go, rust, node, rattle, java (java also for --type worker, mcp and agent)")
     .option("-s, --stack <stack>", `Stack to assign resource to (default: "${DEFAULT_STACK_NAME}" for a new project)`)
     .option("-p, --path <path>", "Custom path for resource directory")
     .option("--resource-path <path>", "Alias for --path (for backward compatibility)")
@@ -2425,12 +2425,17 @@ This file contains the resource configuration for Flisk.
             console.log(chalk.gray(`  flisk up ${stackName}`));
             return report("created");
         }
+        // What a language scaffold needs besides the name (an agent keeps sessions in files or in Postgres).
+        const languageFileOptions = {
+            durability: agentConfig?.durability,
+            ...(assignedPort > 0 ? { port: assignedPort } : {}),
+        };
         // Create directory structure for new resources
         if (!options.dryRun)
             console.log(chalk.blue("\n📁 Creating directory structure..."));
         plan.directory(fullPath);
         // A provider that owns its runtime files only gets the folders it writes into (Go keeps its files at the root).
-        const ownedTopLevel = new Set((backendLanguage?.createFiles?.(resourceName) ?? []).map((file) => file.filename.split("/")[0]));
+        const ownedTopLevel = new Set((backendLanguage?.createFiles?.(resourceName, languageFileOptions) ?? []).map((file) => file.filename.split("/")[0]));
         for (const folder of ["src", "tests"]) {
             if (!backendLanguage?.createFiles || ownedTopLevel.has(folder)) {
                 plan.directory(resolve(fullPath, folder));
@@ -2615,7 +2620,7 @@ This file contains the resource configuration for Flisk.
         }
         // A language provider that owns its runtime files replaces the shared Bun/TypeScript
         // scaffold (package.json, tsconfig, source, test, and the Dockerfile, which the engine generates); service.json stays shared.
-        const languageFiles = backendLanguage?.createFiles?.(resourceName);
+        const languageFiles = backendLanguage?.createFiles?.(resourceName, languageFileOptions);
         if (languageFiles) {
             const owned = new Set(languageFiles.map((file) => file.filename));
             const sharedTasks = tasks.filter((task) => task.filename === SERVICE_JSON ||

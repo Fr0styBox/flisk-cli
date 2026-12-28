@@ -176,13 +176,19 @@ export function applyLocalScaffold(input: LocalScaffoldInput): string {
   // (AGENT_STATE_DIR defaults to ./.agent-state); they are run state and must never be committed.
   const agent = serviceJson.agent as { durability?: string } | undefined;
   if (resourceType === "agent" && agent?.durability !== "postgres") {
-    tasks.push({
-      type: "text",
-      filename: ".gitignore",
-      content: ".agent-state/\n",
-      description: "Ignoring the local checkpoint store",
-      emoji: "🙈",
-    });
+    // A language scaffold brings its own .gitignore (Java ignores target/); one file takes both patterns.
+    const own = taskNamed(tasks, ".gitignore");
+    if (own?.type === "text") {
+      own.content = `${own.content}.agent-state/\n`;
+    } else {
+      tasks.push({
+        type: "text",
+        filename: ".gitignore",
+        content: ".agent-state/\n",
+        description: "Ignoring the local checkpoint store",
+        emoji: "🙈",
+      });
+    }
   }
 
   // A build block points at the Dockerfile that is no longer written, and `dev` is what Tilt reloads with.

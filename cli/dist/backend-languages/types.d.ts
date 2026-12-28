@@ -4,6 +4,11 @@ export interface BackendLanguageFile {
     description: string;
     emoji: string;
 }
+/** What a scaffold needs to know besides the name. */
+export interface BackendLanguageFileOptions {
+    durability?: "files" | "postgres";
+    port?: number;
+}
 export interface BackendLanguageProvider {
     id: string;
     label: string;
@@ -16,7 +21,7 @@ export interface BackendLanguageProvider {
      * Language-owned files for a new backend. `undefined` means the provider uses the shared
      * Bun/TypeScript scaffold in `resource.ts`; Bun is the only provider that does.
      */
-    createFiles?(name: string): BackendLanguageFile[];
+    createFiles?(name: string, options?: BackendLanguageFileOptions): BackendLanguageFile[];
     /** Command Tilt reloads the service with; written to `service.json` `dev.command`. */
     devCommand?: string;
     /** Paths Tilt syncs into the container for live reload. */
@@ -37,5 +42,10 @@ export interface BackendLanguageProvider {
     mcp?: {
         devCommand: string;
         createFiles(name: string): BackendLanguageFile[];
+    };
+    /** What `--type agent` writes in this language, and runs. */
+    agent?: {
+        devCommand: string;
+        createFiles(name: string, options?: BackendLanguageFileOptions): BackendLanguageFile[];
     };
 }

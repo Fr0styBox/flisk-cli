@@ -193,9 +193,12 @@ export function resolveBackendFramework(resourceType, frameworkId, language) {
                 "An agent resource is scaffolded by an agent runtime; use --runtime <id> instead",
             ]);
         }
+        // A language that scaffolds agents brings its own files.
+        if (language?.agent)
+            return undefined;
         if (language?.createFiles) {
             throw new FliskError(`--language ${language.id} cannot be combined with --type agent.`, [
-                "An agent resource is a Bun service; drop --language",
+                `${language.id} has no agent scaffold; drop --language`,
             ]);
         }
         return resolveAgentRuntime();

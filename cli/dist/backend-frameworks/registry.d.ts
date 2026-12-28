@@ -57,4 +57,5 @@ export declare function resolveBackendFramework(resourceType: string, frameworkI
     id: string;
     createFiles?: unknown;
     mcp?: unknown;
+    agent?: unknown;
 }): BackendFrameworkProvider | undefined;

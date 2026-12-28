@@ -380,6 +380,61 @@ describe("flisk resource --language", () => {
     expect(create("py-tools", "python").status).toBe(1);
   }, 30000);
 
+  it("scaffolds a Java agent with either durability, and refuses one in a language without it", () => {
+    const create = (name: string, language: string, ...extra: string[]) =>
+      flisk(
+        ["resource", name, "--type", "agent", "--language", language, "--stack", "shop", ...extra],
+        projectRoot,
+      );
+    const files = [
+      ".gitignore",
+      "pom.xml",
+      "service.json",
+      "src/main/java/app/Agent.java",
+      "src/main/java/app/FilesStore.java",
+      "src/main/java/app/Store.java",
+      "src/main/java/app/Turn.java",
+      "src/test/java/app/AgentTest.java",
+    ];
+    const created = create("bot", "java");
+    expect(created.status, created.stderr).toBe(0);
+    expect(service("bot")).toMatchObject({
+      appType: "agent",
+      language: "java",
+      healthCheckPath: "/health",
+      agent: { runtime: "custom", durability: "files" },
+      dev: { command: "mvn compile exec:java" },
+    });
+    expect(listFiles(dir("bot"))).toEqual(files);
+
+    const postgres = create("pg-bot", "java", "--durability", "postgres");
+    expect(postgres.status, postgres.stderr).toBe(0);
+    expect(listFiles(dir("pg-bot"))).toEqual(
+      [
+        ...files,
+        "src/main/java/app/PostgresStore.java",
+        "src/test/java/app/PostgresStoreTest.java",
+      ].sort(),
+    );
+    expect(readFileSync(join(dir("pg-bot"), "pom.xml"), "utf8")).toContain(
+      "<artifactId>postgresql</artifactId>",
+    );
+    expect(create("go-bot", "go").status).toBe(1);
+  }, 30000);
+
+  it("ignores both build output and checkpoints in a local Java agent", () => {
+    const created = flisk(
+      ["resource", "nbot", "--type", "agent", "--language", "java", "--local", "--stack", "shop"],
+      projectRoot,
+    );
+    expect(created.status, created.stderr).toBe(0);
+    const root = dir("nbot");
+    expect(readFileSync(join(root, ".gitignore"), "utf8")).toBe("target/\n.agent-state/\n");
+    expect(readFileSync(join(root, "src/main/java/app/Agent.java"), "utf8")).toContain(
+      'new InetSocketAddress("localhost", port)',
+    );
+  }, 30000);
+
   it("scaffolds Node with node:http, node:test, and no Dockerfile of its own", () => {
     const root = scaffoldBackend("node", "node-api");
     // The generated Dockerfile copies package*.json into an empty directory and runs `npm ci`, which fails without a

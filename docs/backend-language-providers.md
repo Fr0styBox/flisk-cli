@@ -288,7 +288,13 @@ framework. It builds the same `target/app.jar` as a Java backend, so the image, 
 `flisk resource tools --type mcp --language java --stack shop` writes an MCP server on the
 [Quarkus MCP server extension](https://docs.quarkiverse.io/quarkus-mcp-server/dev/). It keeps the Bun server's contract: Streamable HTTP at `/mcp`,
 an `echo` tool and an `echo_message` prompt in `Tools.java`, `/health`, `/icon-512.png` and a guard that refuses a Host or Origin that is not local.
-Agents are not available in Java yet.
+
+
+### An agent in Java
+
+`flisk resource bot --type agent --language java --stack shop` writes an agent with the Bun runtime's contract (`/health`, `/ready`, `POST /turn`,
+`/session`, `/sessions`, checkpoints, a body limit and a drain on SIGTERM) on the JDK's own HTTP server, with no agent framework and no model SDK.
+Put your model call in `Turn.java`. `--durability files` (the default) and `--durability postgres` both work.
 
 ## Node.js
 
