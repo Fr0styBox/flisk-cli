@@ -1083,7 +1083,7 @@ export const COMMAND_SPECS: readonly CommandSpec[] = [
       {
         flags: "--framework <id>",
         description:
-          "Framework: frontend react (default), vue, svelte, preact, lit, solid, qwik, vanilla, tanstack-router, next; backend hono (default), express, elysia, fastify, nestjs, koa, h3, fastapi (the Python backend) (list them with --frameworks); database postgres (default, the shared Flisk Postgres), redis, qdrant, mlflow, mysql, mongodb, clickhouse; queue nats (default), rabbitmq; storage minio (default); mail mailpit (default); payment stripe-mock (default)",
+          "Framework: frontend react (default), vue, svelte, preact, lit, solid, qwik, vanilla, tanstack-router, next; backend hono (default), express, elysia, fastify, nestjs, koa, h3, fastapi (the Python backend), quarkus (the Java backend) (list them with --frameworks); database postgres (default, the shared Flisk Postgres), redis, qdrant, mlflow, mysql, mongodb, clickhouse; queue nats (default), rabbitmq; storage minio (default); mail mailpit (default); payment stripe-mock (default)",
       },
       {
         flags: "--frameworks",
@@ -1092,7 +1092,7 @@ export const COMMAND_SPECS: readonly CommandSpec[] = [
       },
       {
         flags: "--language <id>",
-        description: "Backend language: bun (default), python, go, rust, node, rattle",
+        description: "Backend language: bun (default), python, go, rust, node, rattle, java",
       },
       {
         flags: "-s, --stack <stack>",

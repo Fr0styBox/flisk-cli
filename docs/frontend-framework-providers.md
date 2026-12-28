@@ -21,11 +21,14 @@ The CLI provider creates root `index.html`, the entry point, and starter compone
 
 ## Add a provider
 
+This recipe is for a web page framework. For an API framework or a new language (Express, Quarkus, Java), follow the [backend guide](backend-language-providers.md#add-a-provider).
+
 1. Copy `cli/src/frontend-frameworks/react.ts` to `<id>.ts`. Replace React dependencies, compiler options, `index.html` entry path, entry source, and starter component with the framework's equivalents. Keep `createFiles()` limited to the framework-owned files. Use one lowercase kebab-case id.
 2. Register the provider in `cli/src/frontend-frameworks/registry.ts`. Keep `DEFAULT_FRONTEND_FRAMEWORK` set to `react`; interactive creation still defaults to React.
 3. Add one entry to `_FRAMEWORK_TEMPLATES` in `runtime/engine/topologies/tilt/generators/vite/frontend.star`: call `vite_frontend_template` (in `runtime/engine/topologies/tilt/generators/vite/frameworks/vite_template.star`) with the framework's plugin import line and plugin call. Do not create a new template file: the shared dev/build blocks (proxy, base path, port, aliases, HMR) live once in that builder. Only a framework with React-only build settings needs the builder's extra arguments. Then allow the id in `frontend_tsconfig.star`, adding compiler settings only when required. Preserve the generated output paths and shared proxy, base path, port, and alias handling.
 4. Add CLI scaffold tests in `cli/src/commands/__tests__/resource-frameworks-e2e.test.ts` and Starlark generator checks in `frontend-vite-generator.test.ts`. Verify dependencies, `service.json.framework`, entry files, both generated Vite configs, and absence of root `vite.config.ts`. Keep tests for omitted-framework React output, legacy manifests, unknown ids, and non-frontend rejection.
-5. Update `cli/README.md` and this guide with the new selection example. Run `npm run build`, `npm run typecheck`, `npm run lint`, and `npm test` in `cli/`. CI runs the same checks, including provider tests, in its existing jobs.
+5. Add the display name to `FRONTEND_LABELS` in `scripts/docs/ecosystem.mjs` and run that script: it redraws the README picture and its counts. Name the live suite that covers the framework in `tests/e2e/axes.json`.
+6. Update `cli/README.md` and this guide with the new selection example. Run `npm run build`, `npm run typecheck`, `npm run lint`, and `npm test` in `cli/`. CI runs the same checks, including provider tests, in its existing jobs.
 
 Create a resource with `flisk resource web --type frontend --framework <id> --stack app`. Ids are matched case-insensitively (`--framework Vue` selects `vue`). An unknown id fails before resource files are written. A legacy frontend `service.json` without `framework` continues to use React and is not rewritten just to add the field. `flisk config regenerate` rebuilds project-level master config; it does not recreate resource source files.
 

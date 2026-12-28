@@ -47,6 +47,7 @@ export const BACKEND_FRAMEWORKS: Record<string, BackendFrameworkProvider> = {
  */
 export const BACKEND_FRAMEWORK_LANGUAGE_ALIASES: Record<string, string> = {
   fastapi: "python",
+  quarkus: "java",
 };
 
 /** The language a framework alias names, or undefined when the id is not an alias. */

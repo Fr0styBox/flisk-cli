@@ -57,7 +57,7 @@ describe("backend framework registry", () => {
   it("normalizes case and rejects unknown ids, including prototype keys", () => {
     expect(getBackendFramework(" Express ").id).toBe("express");
     expect(() => getBackendFramework("sinatra")).toThrow(
-      /Supported frameworks: hono, express, elysia, fastify, h3, koa, nestjs, fastapi/,
+      /Supported frameworks: hono, express, elysia, fastify, h3, koa, nestjs, fastapi, quarkus/,
     );
     expect(() => getBackendFramework("__proto__")).toThrow(/Unknown backend framework/);
   });
@@ -198,7 +198,14 @@ describe("backend framework inventory", () => {
     const runtimeOwningLanguages = Object.values(BACKEND_LANGUAGES)
       .filter((language) => language.createFiles)
       .map((language) => language.id);
-    expect(runtimeOwningLanguages.sort()).toEqual(["go", "node", "python", "rattle", "rust"]);
+    expect(runtimeOwningLanguages.sort()).toEqual([
+      "go",
+      "java",
+      "node",
+      "python",
+      "rattle",
+      "rust",
+    ]);
 
     for (const languageId of runtimeOwningLanguages) {
       for (const entry of listBackendFrameworks(languageId)) {

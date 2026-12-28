@@ -15,7 +15,7 @@
 
 **Could fit.** Flisk will help; read the notes below first.
 
-- 🟡 Flisk runs apps in any language. It can create new parts in JavaScript, TypeScript, Python, Go and Rust.
+- 🟡 Flisk runs apps in any language. It can create new parts in JavaScript, TypeScript, Python, Go, Rust and Java.
 - 🟡 Cloud workspaces run in the browser and are paid per person. Flisk runs the same app on each laptop, and the Flisk CLI is free.
 - ✅ New developers start with two commands (`flisk doctor`, `flisk up`) instead of a long setup guide. Not yet timed with real new hires.
 - ✅ Every laptop gets the same base setup, so "it works on my machine" happens less.

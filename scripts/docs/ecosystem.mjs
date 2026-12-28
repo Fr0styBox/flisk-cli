@@ -21,8 +21,9 @@ const LANGUAGE_LABELS = {
   go: "Go",
   rust: "Rust",
   rattle: "Rattle",
+  java: "Java",
 };
-const LANGUAGE_ORDER = ["bun", "node", "python", "go", "rust", "rattle"];
+const LANGUAGE_ORDER = ["bun", "node", "python", "go", "rust", "rattle", "java"];
 
 const FRONTEND_LABELS = {
   react: "React",
@@ -64,14 +65,15 @@ const NON_JS_LANGUAGE_FRAMEWORKS = {
   rust: "axum",
   go: "Go net/http",
   rattle: "Rattle std::net",
+  java: "Quarkus",
 };
-const NON_JS_LANGUAGE_ORDER = ["python", "rust", "go", "rattle"];
+const NON_JS_LANGUAGE_ORDER = ["python", "rust", "go", "rattle", "java"];
 /**
  * Framework ids that are an alias for a language backend (`--framework fastapi` is `--language python`, #548).
  * `flisk resource --frameworks` lists them but the language row already counts that framework, so counting
  * the alias too would make the CLI mode (92) disagree with the source mode (91) used in CI Quick checks.
  */
-const LANGUAGE_ALIAS_FRAMEWORKS = new Set(["fastapi"]);
+const LANGUAGE_ALIAS_FRAMEWORKS = new Set(["fastapi", "quarkus"]);
 
 const RESOURCE_TYPE_ORDER = [
   "backend",

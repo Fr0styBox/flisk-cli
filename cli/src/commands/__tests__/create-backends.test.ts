@@ -37,10 +37,10 @@ const backendChoices = backends.flatMap((language) =>
 
 describe("every backend generator remains selectable and produces a valid local project", () => {
   // Create gates on the programs the local project needs (#1114); a runner need not have the
-  // Python and Rattle dev commands installed for their scaffolds to be checked.
+  // Python, Rattle and Java dev commands installed for their scaffolds to be checked.
   let restorePrograms = () => {};
   beforeAll(() => {
-    restorePrograms = installFakePrograms(["go", "uvicorn", "rattle-build"]);
+    restorePrograms = installFakePrograms(["go", "uvicorn", "rattle-build", "mvn"]);
   });
   afterAll(() => restorePrograms());
   const dirOf = inTempDir();

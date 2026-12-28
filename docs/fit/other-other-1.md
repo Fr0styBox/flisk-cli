@@ -15,7 +15,7 @@
 
 **Not a fit yet.** Your team does not have the problem Flisk solves, yet.
 
-- 🟡 Flisk runs apps in any language. It can create new parts in JavaScript, TypeScript, Python, Go and Rust.
+- 🟡 Flisk runs apps in any language. It can create new parts in JavaScript, TypeScript, Python, Go, Rust and Java.
 - 🟡 It may fit. Compare how your team starts the app today with how Flisk does it.
 - ✅ New developers start with two commands (`flisk doctor`, `flisk up`) instead of a long setup guide. Not yet timed with real new hires.
 - ✅ Every laptop gets the same base setup, so "it works on my machine" happens less.

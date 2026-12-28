@@ -61,6 +61,7 @@ local('cat > "' + ${JSON.stringify(out)} + '"', quiet = True, stdin = str(encode
       rust: [true, true],
       node: [false, false],
       rattle: [true, true],
+      java: [true, true],
     });
   });
 });

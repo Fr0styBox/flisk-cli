@@ -4,6 +4,7 @@ import { FliskError } from "../utils/errors.js";
 import { suggestClosest } from "../utils/suggestions.js";
 import { bunBackendProvider } from "./bun.js";
 import { goBackendProvider } from "./go.js";
+import { javaBackendProvider } from "./java.js";
 import { nodeBackendProvider } from "./node.js";
 import { pythonBackendProvider } from "./python.js";
 import { rattleBackendProvider } from "./rattle.js";
@@ -19,6 +20,7 @@ export const BACKEND_LANGUAGES: Record<string, BackendLanguageProvider> = {
   rust: rustBackendProvider,
   node: nodeBackendProvider,
   rattle: rattleBackendProvider,
+  java: javaBackendProvider,
 };
 
 export function getBackendLanguage(languageId?: string): BackendLanguageProvider {

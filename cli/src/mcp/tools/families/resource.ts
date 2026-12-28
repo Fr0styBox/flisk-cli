@@ -331,11 +331,11 @@ export const resourceCreateArgs = argSpec(
     option("--framework", {
       as: "name",
       description:
-        "Frontend: react (default), vue, svelte, preact, lit, solid, qwik, vanilla, tanstack-router, next. Backend: hono (default), express, elysia, fastify, nestjs, koa, h3, fastapi (the Python backend). Database: postgres (default, the shared Flisk Postgres), redis, qdrant, mlflow, mysql, mongodb, clickhouse (each its own container; the services that list it in dependsOn get its connection settings). Queue: nats (default), rabbitmq. Storage: minio (default). Mail: mailpit (default, local SMTP and inbox). Payment: stripe-mock (default, Stripe API emulator)",
+        "Frontend: react (default), vue, svelte, preact, lit, solid, qwik, vanilla, tanstack-router, next. Backend: hono (default), express, elysia, fastify, nestjs, koa, h3, fastapi (the Python backend), quarkus (the Java backend). Database: postgres (default, the shared Flisk Postgres), redis, qdrant, mlflow, mysql, mongodb, clickhouse (each its own container; the services that list it in dependsOn get its connection settings). Queue: nats (default), rabbitmq. Storage: minio (default). Mail: mailpit (default, local SMTP and inbox). Payment: stripe-mock (default, Stripe API emulator)",
     }),
     option("--language", {
       as: "name",
-      description: "Backend language: bun (default), python, go, rust, node, rattle",
+      description: "Backend language: bun (default), python, go, rust, node, rattle, java",
     }),
     option("--port", {
       as: "port",

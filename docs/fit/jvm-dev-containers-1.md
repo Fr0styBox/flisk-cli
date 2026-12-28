@@ -15,7 +15,7 @@
 
 **Not a fit yet.** Your team does not have the problem Flisk solves, yet.
 
-- 🟡 Flisk runs Java apps, but cannot create new Java parts for you yet. Developers keep their own setup file.
+- ✅ Flisk can create Java parts for you (`flisk resource … --language java`). A Kotlin app keeps its own setup file.
 - 🟡 Dev Containers give everyone the same tools. Flisk adds starting all the parts of the app together.
 - ✅ New developers start with two commands (`flisk doctor`, `flisk up`) instead of a long setup guide. Not yet timed with real new hires.
 - ✅ Every laptop gets the same base setup, so "it works on my machine" happens less.
@@ -26,12 +26,12 @@
 
 | | Your answer | Points |
 | --- | --- | --- |
-| Language | Java or Kotlin | 12 / 20 |
+| Language | Java or Kotlin | 18 / 20 |
 | How you start it today | Dev Containers in VS Code | 12 / 20 |
 | Pains (we assumed) | Slow onboarding, laptops that differ | 12 / 24 |
 | Parts | 1 part | 4 / 20 |
 | Team size (we assumed) | 10 developers | 14 / 16 |
-| Sum | | 54 / 100 |
+| Sum | | 60 / 100 |
 | **Cap** | Only one part: Flisk is for apps with several parts, so the score stops at 40%. | **40** |
 | **Score** | | **40%** |
 

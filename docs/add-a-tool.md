@@ -36,7 +36,8 @@ Tools that add a resource need a Flisk project: outside one, `flisk tool add rea
 | Frontend | `tailwind` | manual steps | Tailwind CSS added to a frontend you have, through `postcss.config.mjs` |
 | Backend | `nodejs` | adds a resource | `flisk resource server --type backend --language node` |
 | Backend | `fastapi` | adds a resource | `flisk resource server --type backend --language python` (Python 3.12 + FastAPI) |
-| Backend | `spring-boot` (also `java`) | manual steps | A Spring Initializr app in your own Dockerfile, run as a `bring-your-own` resource with `/actuator/health` |
+| Backend | `quarkus` (also `java`) | adds a resource | `flisk resource server --type backend --language java` (Java 21 + Quarkus) |
+| Backend | `spring-boot` | manual steps | A Spring Initializr app in your own Dockerfile, run as a `bring-your-own` resource with `/actuator/health` |
 | Data | `postgresql` | adds a resource | The project's shared Postgres: `flisk resource db --type database` |
 | Data | `mysql` | adds a resource | `flisk resource mysql --type database --framework mysql` |
 | Data | `mongodb` | adds a resource | `flisk resource mongo --type database --framework mongodb` |

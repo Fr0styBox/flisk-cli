@@ -3,7 +3,11 @@
 import { describe, expect, it } from "vitest";
 import { BACKEND_FRAMEWORKS } from "../../backend-frameworks/registry.js";
 import { BACKEND_LANGUAGES } from "../../backend-languages/registry.js";
-import { LOCAL_FRONTEND_ORIGIN_PATTERN, localFrontendOriginConst } from "../generated-cors.js";
+import {
+  LOCAL_FRONTEND_ORIGIN_PATTERN,
+  LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH,
+  localFrontendOriginConst,
+} from "../generated-cors.js";
 
 const rule = new RegExp(LOCAL_FRONTEND_ORIGIN_PATTERN);
 
@@ -67,13 +71,16 @@ describe("scaffolded backends", () => {
         "python",
         "go",
         "rust",
+        "java",
       ]),
     );
   });
 
   it.each(sources)("%s lets a local frontend call the API, and nothing else", (_id, source) => {
     const usesTheRule =
-      source.includes(LOCAL_FRONTEND_ORIGIN_PATTERN) || source.includes(localFrontendOriginConst());
+      source.includes(LOCAL_FRONTEND_ORIGIN_PATTERN) ||
+      source.includes(LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH) ||
+      source.includes(localFrontendOriginConst());
 
     expect(usesTheRule).toBe(true);
     expect(source).not.toMatch(/Access-Control-Allow-Origin["'], ["']\*/);

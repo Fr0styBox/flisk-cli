@@ -3,6 +3,8 @@
 **Stack:** a real Quarkus project from the Quarkus generator ([code.quarkus.io](https://code.quarkus.io); Maven, Java, REST and
 SmallRye Health, no database)
 
+For a new service, `flisk resource <name> --type backend --language java` writes a Quarkus app for you. This example is for one you already have.
+
 **Notes:**
 - The project is downloaded from `code.quarkus.io` at build time (`e=rest`, `e=smallrye-health`, `nc=true` for no starter code), so
   the Quarkus version is whatever the service offers by default and the build needs network access to it.

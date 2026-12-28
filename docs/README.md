@@ -8,6 +8,7 @@
 - [Flisk 101](101/README.md): a 13-lab course from an empty folder to a running stack, with an AI-agent prompt in every lab
 - [Run one backend locally](../examples/one-backend/README.md)
 - [Run one Python backend locally](../examples/one-backend-python/README.md)
+- [Run one Java backend locally](../examples/one-backend-java/README.md)
 - [Full multi-service example](../examples/flisk-example/README.md)
 - [Mega cheat sheet](cheat-sheet.md): every `flisk` command, alias and flag
 - [`flisk run` reference](cheat-sheet.md#flisk-run): run a one-off command (a seed, a migration status check, a shell) with a service's stack environment; flags, output and exit codes

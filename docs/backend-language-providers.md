@@ -1,6 +1,6 @@
 # Contributing a backend language provider
 
-`flisk resource --type backend` scaffolds Bun + Hono. That is the historical default and it does not change: omit `--language` and the output is byte-identical to before providers existed. Python, Go, Rust, Node and Rattle are explicit, opt-in providers. Add one language per pull request, using a lowercase id. Start by copying the Python provider and its tests.
+`flisk resource --type backend` scaffolds Bun + Hono. That is the historical default and it does not change: omit `--language` and the output is byte-identical to before providers existed. Python, Go, Rust, Node, Rattle and Java are explicit, opt-in providers. Add one language per pull request, using a lowercase id. Start by copying the Python provider and its tests.
 
 Frontend frameworks follow a [similar recipe](frontend-framework-providers.md). The difference is deliberate: frontend providers all produce Vite apps that share one Docker and nginx path, while a Python process needs its own base image and reload command. Backend providers therefore own their Dockerfile and reload behavior; everything else stays shared.
 
@@ -13,7 +13,7 @@ Bun image instead: same Dockerfile, `tsconfig.json`, health routes, `PORT` read 
 `emitDecoratorMetadata` in the service's `tsconfig.json` (the engine's generated Docker tsconfig already sets them), through the
 provider's optional `compilerOptions`. The id is saved as `framework` in `service.json`; omitting the flag writes no
 `framework` field and the output is byte-identical to before. A framework cannot be combined with a language that owns its
-runtime (`--language python`, `--language go`, `--language rust` or `--language node`).
+runtime (`--language python`, `--language go`, `--language rust`, `--language node` or `--language java`).
 
 An interactive terminal asks which framework to use and lists Hono first. The picker offers only the frameworks the
 requested language allows, so a language that owns its runtime (Python, Go, Rust, Node) is never asked. `--yes`, a piped
@@ -232,6 +232,26 @@ binary and checks `GET /health`, and a `debian:bookworm-slim` `production` stage
 has no live update: Tilt rebuilds the image when a `.rt` file changes. Until a toolchain is pinned, the `toolchain` stage
 fails with that reason and the rest of the stack still starts.
 
+## Java
+
+`flisk resource api --type backend --language java --stack shop` scaffolds a [Quarkus](https://quarkus.io) 3.40 LTS service on Java 21:
+`pom.xml`, `src/main/java/app/ApiResource.java` (`GET /` and `GET /health`), `src/main/resources/application.properties` (the port from
+`PORT`, the local frontend CORS rule) and a JUnit test. `--framework quarkus` is the same command under the framework's name. You need
+neither Java nor Maven installed: the image has both.
+
+The engine generates the image: a `maven:3-eclipse-temurin-21` build stage, a `test` stage that runs `mvn test`, and an
+`eclipse-temurin:21-jre` `production` stage. The build packs the app and its libraries into one runnable JAR, `target/app.jar`, so
+`java -jar target/app.jar` also runs it by hand. A BuildKit cache mount keeps the Maven packages, so only the first build downloads
+them. Like Rust it has no live update: Tilt rebuilds the image when `pom.xml` or a file under `src/` changes.
+
+- **Another origin gets 403.** Quarkus refuses a browser request from an origin that `quarkus.http.cors.origins` does not match, where the
+  other backends answer without the CORS header.
+- **Without Docker,** `flisk resource api --type backend --language java --local` runs `mvn quarkus:dev`, which reloads on save. That needs
+  Maven and Java 21 or newer on your computer.
+- **Why these versions, and why Quarkus first:** see [the Java ADR](design/adr-java-backends.md).
+
+[`examples/one-backend-java`](../examples/one-backend-java/README.md) is the generated service, ready to run.
+
 ## Node.js
 
 `flisk resource api --type backend --language node --stack shop` scaffolds `package.json`, `src/index.js` (standard-library `node:http`, `GET /health`, reads `PORT`, listens on `0.0.0.0`), and `tests/health.test.js` (`node:test`). The engine generates a `node:22-slim` multi-stage Dockerfile (`base`, `test`, `production`). Tilt live-update syncs `src/` changes into the running container where `node --watch` reloads the process without rebuilding the image; `package.json` edits trigger a container rebuild.
@@ -263,11 +283,20 @@ The container must answer `GET /health`, read `PORT` from the environment, and s
 4. Add a Dockerfile template to `language_dockerfile.star`. It needs a `production` stage (Tilt builds `--target production`); a `test` stage lets CI run the language's tests in the image.
 5. Add tests in `cli/src/commands/__tests__/resource-backend-languages.test.ts`: file set, persisted `language`, case-insensitive ids, unknown-id and non-backend rejection, and unchanged Bun output.
 6. Add a runnable example under `examples/` and keep it in sync with the generated output with a drift test.
-7. Update `cli/README.md` and this guide. Run `bun run build`, `bun run typecheck`, `bun run lint`, and `npm test` in `cli/`.
+7. Add the id everywhere a person looks for it:
+   - the `--language` help in `cli/src/commands/resource.ts` and `cli/src/mcp/tools/families/resource.ts`;
+   - `cli/src/utils/tool-catalog.ts`, so `flisk tool add <name>` works, and [the tool list](add-a-tool.md);
+   - `INSTALL_HELP` in `cli/src/commands/create/answers.ts`, when the dev command needs a program people may not have;
+   - `tests/e2e/axes.json`, which names the live suite that covers it;
+   - `scripts/docs/ecosystem.mjs`, then run it: it redraws the README picture and its counts.
+8. Is the language known by its framework's name (FastAPI, Quarkus)? Add that name to `BACKEND_FRAMEWORK_LANGUAGE_ALIASES` in
+   `cli/src/backend-frameworks/registry.ts`, so `--framework <name>` picks the language. Add only the framework the scaffold really is.
+9. Check it on a live stack: `LANGUAGE=<id> tests/e2e/resource-types/backend/run.sh all` (Docker, Tilt and a built CLI).
+10. Update `cli/README.md` and this guide. Run `bun run build`, `bun run typecheck`, `bun run lint`, and `npm test` in `cli/`.
 
 `flisk resource api --type backend --language python --stack shop` creates a resource. Ids match case-insensitively (`--language Python`). An unknown id fails before any file is written. A legacy `service.json` without `language` stays valid and is not rewritten. `flisk config regenerate` rebuilds project-level config; it does not recreate resource source.
 
-For a language without a provider (Java, Ruby, a legacy service), use `--type bring-your-own` with your own Dockerfile or image.
+For a language without a provider (Ruby, PHP, a legacy service), use `--type bring-your-own` with your own Dockerfile or image.
 
 ## Backend provider pull request checklist
 

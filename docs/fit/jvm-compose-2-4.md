@@ -11,11 +11,11 @@
 <tr><td><sub><b>3. How many parts does the app have? (website, API, background jobs, …)</b></sub><br><a href="jvm-compose-1.md"><img src="../assets/fit/size-1.9e03c716.svg" alt="Just one" width="94" height="48" align="top"></a><a href="jvm-compose-2-4.md"><img src="../assets/fit/size-2-4-selected.c2175a6c.svg" alt="2–4 parts (selected)" width="98" height="48" align="top"></a><a href="jvm-compose-5-plus.md"><img src="../assets/fit/size-5-plus.c44db253.svg" alt="5 or more" width="100" height="48" align="top"></a></td></tr>
 </table>
 
-<p align="center"><img src="../assets/fit/score-66.c2091fb3.svg" alt="66% fit score: Could fit" width="240"></p>
+<p align="center"><img src="../assets/fit/score-72.8e61f422.svg" alt="72% fit score: Could fit" width="240"></p>
 
 **Could fit.** Flisk will help; read the notes below first.
 
-- 🟡 Flisk runs Java apps, but cannot create new Java parts for you yet. Developers keep their own setup file.
+- ✅ Flisk can create Java parts for you (`flisk resource … --language java`). A Kotlin app keeps its own setup file.
 - ✅ Your team already uses containers. Flisk writes those setup files for them and keeps them in sync.
 - ✅ New developers start with two commands (`flisk doctor`, `flisk up`) instead of a long setup guide. Not yet timed with real new hires.
 - ✅ Every laptop gets the same base setup, so "it works on my machine" happens less.
@@ -26,12 +26,12 @@
 
 | | Your answer | Points |
 | --- | --- | --- |
-| Language | Java or Kotlin | 12 / 20 |
+| Language | Java or Kotlin | 18 / 20 |
 | How you start it today | Docker Compose | 16 / 20 |
 | Pains (we assumed) | Slow onboarding, laptops that differ | 12 / 24 |
 | Parts | 2–4 parts | 12 / 20 |
 | Team size (we assumed) | 10 developers | 14 / 16 |
-| **Score** | | **66%** |
+| **Score** | | **72%** |
 
 Same math as [flisk.sh/fit](https://flisk.sh/fit/). Two things have no tabs here, so we assumed them (marked "we assumed"); change them on the website. The score never says "great fit" when a reason above says otherwise.
 

@@ -34,6 +34,7 @@ describe("flisk resource --frameworks", () => {
     expect(rows(result.stdout).map((row) => row[0])).toEqual([
       ...Object.keys(BACKEND_FRAMEWORKS),
       "fastapi",
+      "quarkus",
     ]);
   });
 
@@ -48,8 +49,12 @@ describe("flisk resource --frameworks", () => {
 
     expect(result.status, result.stderr).toBe(0);
     const listed = rows(result.stdout);
-    expect(listed.map((row) => row[0])).toEqual([...Object.keys(BACKEND_FRAMEWORKS), "fastapi"]);
-    for (const row of listed.slice(0, -1)) {
+    expect(listed.map((row) => row[0])).toEqual([
+      ...Object.keys(BACKEND_FRAMEWORKS),
+      "fastapi",
+      "quarkus",
+    ]);
+    for (const row of listed.slice(0, -2)) {
       const provider = BACKEND_FRAMEWORKS[row[0]];
       expect(row).toHaveLength(5);
       // The display name, the language (and runtime) it is scaffolded with, and its compatibility.
@@ -60,12 +65,19 @@ describe("flisk resource --frameworks", () => {
     }
     // FastAPI is the Python backend under its framework name (#548), so the row names python
     // and its command is the alias form the resource command accepts.
-    expect(listed.at(-1)).toEqual([
+    expect(listed.at(-2)).toEqual([
       "fastapi",
       "Python 3.12 + FastAPI",
       "python",
       "compatible with python",
       "flisk resource <name> --type backend --framework fastapi",
+    ]);
+    expect(listed.at(-1)).toEqual([
+      "quarkus",
+      "Java 21 (Quarkus)",
+      "java",
+      "compatible with java",
+      "flisk resource <name> --type backend --framework quarkus",
     ]);
   });
 

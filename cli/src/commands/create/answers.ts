@@ -73,6 +73,7 @@ const INSTALL_HELP: Record<string, string> = {
   bun: `Bun: ${BUN_NPM_COMMAND} (or: ${bunInstallCommand})`,
   go: "Go: https://go.dev/dl",
   cargo: "Rust: https://rustup.rs",
+  mvn: "Maven, and Java 21 or newer: https://maven.apache.org/install.html",
   python3: "Python: https://www.python.org/downloads",
   uvicorn: "uvicorn: pip install uvicorn",
 };

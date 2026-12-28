@@ -146,13 +146,23 @@ export const TOOL_CATALOG: readonly ToolEntry[] = [
     args: ["--type", "backend", "--language", "python"],
   },
   {
+    id: "quarkus",
+    title: "Quarkus (Java)",
+    group: "backend",
+    aliases: ["java"],
+    status: "resource",
+    defaultName: "server",
+    args: ["--type", "backend", "--language", "java"],
+  },
+  {
     id: "spring-boot",
     title: "Spring Boot (Java)",
     group: "backend",
-    aliases: ["spring", "java"],
+    aliases: ["spring"],
     status: "manual",
     defaultName: "server",
-    reason: "Flisk has no Java generator yet, so it runs a Spring Boot app as your own container.",
+    reason:
+      "Flisk's own Java backend is Quarkus (flisk tool add quarkus); a Spring Boot app runs as your own container.",
     steps: [
       "curl https://start.spring.io/starter.zip -d dependencies=web,actuator -d name={name} -o {name}.zip && unzip {name}.zip -d {name}",
       'Add {name}/Dockerfile: FROM eclipse-temurin:21-jdk, WORKDIR /app, COPY . ., CMD ["./mvnw", "spring-boot:run", "-Dspring-boot.run.arguments=--server.port=4080"]',

@@ -32,12 +32,12 @@ export const RUNTIMES = [
     mark: "yes", reason: "Flisk can create Python parts for you (`flisk resource … --language python`), and there is a [ready example](../../examples/one-backend-python/README.md)." },
   { slug: "go", label: "Go", name: "Go", value: 9,
     mark: "yes", reason: "Flisk can create Go parts for you (`flisk resource … --language go`)." },
-  { slug: "jvm", label: "Java / Kotlin", name: "Java or Kotlin", value: 6,
-    mark: "partly", reason: "Flisk runs Java apps, but cannot create new Java parts for you yet. Developers keep their own setup file." },
+  { slug: "jvm", label: "Java / Kotlin", name: "Java or Kotlin", value: 9,
+    mark: "yes", reason: "Flisk can create Java parts for you (`flisk resource … --language java`). A Kotlin app keeps its own setup file." },
   { slug: "ruby-php", label: "Ruby / PHP", name: "Ruby or PHP", value: 6,
     mark: "partly", reason: "Flisk runs Ruby and PHP apps, but cannot create new parts in them for you yet. Developers keep their own setup file." },
   { slug: "other", label: "Other / not sure", name: "Something else, or not sure", value: 5,
-    mark: "partly", reason: "Flisk runs apps in any language. It can create new parts in JavaScript, TypeScript, Python, Go and Rust." },
+    mark: "partly", reason: "Flisk runs apps in any language. It can create new parts in JavaScript, TypeScript, Python, Go, Rust and Java." },
 ];
 
 export const SETUPS = [

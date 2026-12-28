@@ -46,7 +46,8 @@ function supportsNpmPackage(resource) {
         (fs.existsSync(path.join(resource.path, "pyproject.toml")) ||
             fs.existsSync(path.join(resource.path, "requirements.txt")) ||
             fs.existsSync(path.join(resource.path, "go.mod")) ||
-            fs.existsSync(path.join(resource.path, "Cargo.toml")))) {
+            fs.existsSync(path.join(resource.path, "Cargo.toml")) ||
+            fs.existsSync(path.join(resource.path, "pom.xml")))) {
         return false;
     }
     return true;

@@ -101,7 +101,7 @@ if 'EXPOSE 4100' not in dev: fail('port contract changed')
   it("does not offer a development target for other languages", () => {
     const result = evaluateStarlark(languageDockerfile, {
       args: `load(${JSON.stringify(languageDockerfile)}, 'generate_language_dockerfile')
-for lang in ['python', 'rust', 'rattle']:
+for lang in ['python', 'rust', 'rattle', 'java']:
     plain = generate_language_dockerfile('services/shop/orders', lang, 4100)
     flagged = generate_language_dockerfile('services/shop/orders', lang, 4100, True)
     if plain != flagged: fail(lang + ' output must not change when dev is requested')

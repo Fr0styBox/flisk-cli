@@ -91,11 +91,11 @@ describe("--frameworks with --language", () => {
     expect(data.frameworks.map((framework: { id: string }) => framework.id)).toHaveLength(7);
   });
 
-  it("keeps every row when no language is named, fastapi included", async () => {
+  it("keeps every row when no language is named, the language aliases included", async () => {
     const result = await runFrameworkListing(["--type", "backend", "--frameworks"]);
 
     const listed = rows(result.stdout);
-    expect(listed).toHaveLength(8);
-    expect(listed.at(-1)?.[0]).toBe("fastapi");
+    expect(listed).toHaveLength(9);
+    expect(listed.slice(-2).map((row) => row[0])).toEqual(["fastapi", "quarkus"]);
   });
 });

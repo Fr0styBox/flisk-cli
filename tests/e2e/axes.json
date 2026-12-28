@@ -82,6 +82,9 @@
 				},
 				"rattle": {
 					"allow": "#1291"
+				},
+				"java": {
+					"leg": "resource-types/backend"
 				}
 			},
 			"interactions": []
@@ -313,6 +316,9 @@
 				},
 				"one-backend-python": {
 					"leg": "examples/python"
+				},
+				"one-backend-java": {
+					"allow": "#1299"
 				},
 				"flisk-example": {
 					"leg": "examples/default"

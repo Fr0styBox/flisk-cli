@@ -14,6 +14,17 @@ const SCAFFOLD_EXPECTATIONS = {
         language: "rust",
         files: [".gitignore", "Cargo.toml", "service.json", "src/main.rs"],
     },
+    "java-api": {
+        language: "java",
+        files: [
+            ".gitignore",
+            "pom.xml",
+            "service.json",
+            "src/main/java/app/ApiResource.java",
+            "src/main/resources/application.properties",
+            "src/test/java/app/ApiResourceTest.java",
+        ],
+    },
     "node-api": {
         language: "node",
         files: [
@@ -31,6 +42,7 @@ const GITIGNORE_EXPECTATIONS = {
     "py-api": "__pycache__/\n.venv/\n.pytest_cache/\n*.egg-info/\n.ruff_cache/\n",
     "go-api": "/go-api\n/go-api.exe\n",
     "rust-api": "target/\n",
+    "java-api": "target/\n",
     "node-api": "dist/\ncoverage/\n*.tsbuildinfo\n",
     "bun-api": "dist/\ncoverage/\n*.tsbuildinfo\n",
 };

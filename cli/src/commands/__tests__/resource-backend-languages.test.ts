@@ -96,11 +96,12 @@ const BUN_BASELINE: Record<string, string> = {
 };
 
 describe("backend language registry", () => {
-  it("keeps Bun the default and registers exactly bun, go, node, python, rattle, rust", () => {
+  it("keeps Bun the default and registers exactly bun, go, java, node, python, rattle, rust", () => {
     expect(DEFAULT_BACKEND_LANGUAGE).toBe("bun");
     expect(Object.keys(BACKEND_LANGUAGES).sort()).toEqual([
       "bun",
       "go",
+      "java",
       "node",
       "python",
       "rattle",
@@ -146,7 +147,7 @@ describe("flisk resource --language", () => {
     JSON.parse(readFileSync(join(dir(name), "service.json"), "utf-8"));
   const serviceGitignore = (name: string) => readFileSync(join(dir(name), ".gitignore"), "utf-8");
 
-  const scaffoldBackend = (language: "go" | "rust" | "node", name: string) => {
+  const scaffoldBackend = (language: "go" | "rust" | "node" | "java", name: string) => {
     const result = flisk(
       ["resource", name, "--type", "backend", "--language", language, "--stack", "shop"],
       projectRoot,
@@ -278,6 +279,23 @@ describe("flisk resource --language", () => {
     expect(service("rust-api").featuresEnabled).not.toContain("prisma");
   }, 15000);
 
+  it("scaffolds Java with Quarkus, a JUnit smoke test, one runnable JAR, and no Dockerfile of its own", () => {
+    const root = scaffoldBackend("java", "java-api");
+    const pom = readFileSync(join(root, "pom.xml"), "utf-8");
+    expect(pom).toContain("<artifactId>java-api</artifactId>");
+    // The image copies target/app.jar, whatever the resource is called.
+    expect(pom).toContain("<finalName>app</finalName>");
+    const settings = readFileSync(join(root, "src/main/resources/application.properties"), "utf-8");
+    expect(settings).toContain("quarkus.http.port=${PORT:3000}");
+    expect(settings).toContain("quarkus.package.jar.type=uber-jar");
+    expect(existsSync(join(root, "src/test/java/app/ApiResourceTest.java"))).toBe(true);
+    expect(existsSync(join(root, "package.json"))).toBe(false);
+    expect(existsSync(join(root, "Dockerfile"))).toBe(false);
+    expect(existsSync(join(root, "tests"))).toBe(false);
+    expect(service("java-api")).not.toHaveProperty("build");
+    expect(service("java-api").featuresEnabled).not.toContain("prisma");
+  }, 15000);
+
   it("scaffolds Node with node:http, node:test, and no Dockerfile of its own", () => {
     const root = scaffoldBackend("node", "node-api");
     // The generated Dockerfile copies package*.json into an empty directory and runs `npm ci`, which fails without a
@@ -381,7 +399,7 @@ describe("flisk resource --language", () => {
     );
     expect(result.status).not.toBe(0);
     const output = `${result.stdout}${result.stderr}`;
-    for (const id of ["bun", "python", "go", "rust", "node"]) expect(output).toContain(id);
+    for (const id of ["bun", "python", "go", "rust", "node", "java"]) expect(output).toContain(id);
     expect(existsSync(dir("ruby-api"))).toBe(false);
   });
 

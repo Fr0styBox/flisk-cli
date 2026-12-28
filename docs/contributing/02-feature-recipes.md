@@ -13,6 +13,14 @@ These recipes are starting points. If you cannot find a file, search for the com
 
 For frontend frameworks, follow the dedicated [frontend provider guide](../frontend-framework-providers.md). It explains the React/Vue provider boundary, engine templates, compatibility checks, and PR checklist.
 
+## Add a language or a framework
+
+| You want to add | Follow |
+| --- | --- |
+| A backend language, such as Java | [Backend language providers](../backend-language-providers.md#add-a-provider) |
+| An API framework on Bun, such as Express | [Backend frameworks on the Bun runtime](../backend-language-providers.md#backend-frameworks-on-the-bun-runtime) |
+| A web page framework, such as Vue | [Frontend framework providers](../frontend-framework-providers.md#add-a-provider) |
+
 ## Add a database or infrastructure tool
 
 First decide what you are adding:

@@ -64,6 +64,8 @@ describe("tool catalog", () => {
   it("finds a tool the way people write it", () => {
     expect(findTool("Next.js")?.id).toBe("nextjs");
     expect(findTool("Spring Boot")?.id).toBe("spring-boot");
+    expect(findTool("Quarkus")?.id).toBe("quarkus");
+    expect(findTool("Java")?.id).toBe("quarkus");
     expect(findTool("Node.js")?.id).toBe("nodejs");
     expect(findTool("PostgreSQL")?.id).toBe("postgresql");
     expect(findTool("postgres")?.id).toBe("postgresql");
@@ -466,7 +468,7 @@ describe("flisk tool add: dogfood fixes", () => {
   });
 
   it("names backends server by default, so the route is not /api/api", () => {
-    for (const id of ["nodejs", "fastapi"]) {
+    for (const id of ["nodejs", "fastapi", "quarkus"]) {
       const tool = findTool(id);
       expect(tool?.status === "resource" && tool.defaultName).toBe("server");
     }

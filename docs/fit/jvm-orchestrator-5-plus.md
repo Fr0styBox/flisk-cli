@@ -11,11 +11,11 @@
 <tr><td><sub><b>3. How many parts does the app have? (website, API, background jobs, …)</b></sub><br><a href="jvm-orchestrator-1.md"><img src="../assets/fit/size-1.9e03c716.svg" alt="Just one" width="94" height="48" align="top"></a><a href="jvm-orchestrator-2-4.md"><img src="../assets/fit/size-2-4.ec1a180b.svg" alt="2–4 parts" width="98" height="48" align="top"></a><a href="jvm-orchestrator-5-plus.md"><img src="../assets/fit/size-5-plus-selected.e22a5a8e.svg" alt="5 or more (selected)" width="100" height="48" align="top"></a></td></tr>
 </table>
 
-<p align="center"><img src="../assets/fit/score-74.a3698114.svg" alt="74% fit score: Could fit" width="240"></p>
+<p align="center"><img src="../assets/fit/score-80.a4daaf98.svg" alt="80% fit score: Great fit" width="240"></p>
 
-**Could fit.** Flisk will help; read the notes below first.
+**Great fit.** Flisk was made for teams like yours.
 
-- 🟡 Flisk runs Java apps, but cannot create new Java parts for you yet. Developers keep their own setup file.
+- ✅ Flisk can create Java parts for you (`flisk resource … --language java`). A Kotlin app keeps its own setup file.
 - ✅ Your team already uses a tool like this. Flisk writes its settings and adds checks that explain what is wrong.
 - ✅ New developers start with two commands (`flisk doctor`, `flisk up`) instead of a long setup guide. Not yet timed with real new hires.
 - ✅ Every laptop gets the same base setup, so "it works on my machine" happens less.
@@ -26,12 +26,12 @@
 
 | | Your answer | Points |
 | --- | --- | --- |
-| Language | Java or Kotlin | 12 / 20 |
+| Language | Java or Kotlin | 18 / 20 |
 | How you start it today | Tilt, Skaffold, Garden or DevSpace | 16 / 20 |
 | Pains (we assumed) | Slow onboarding, laptops that differ | 12 / 24 |
 | Parts | 5 or more parts | 20 / 20 |
 | Team size (we assumed) | 10 developers | 14 / 16 |
-| **Score** | | **74%** |
+| **Score** | | **80%** |
 
 Same math as [flisk.sh/fit](https://flisk.sh/fit/). Two things have no tabs here, so we assumed them (marked "we assumed"); change them on the website. The score never says "great fit" when a reason above says otherwise.
 

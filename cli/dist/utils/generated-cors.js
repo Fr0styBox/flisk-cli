@@ -6,6 +6,11 @@
  * is deliberately not `*`: only the developer's own local frontends get through.
  */
 export const LOCAL_FRONTEND_ORIGIN_PATTERN = String.raw `^https?://([a-z0-9-]+\.)+localhost(:\d+)?$`;
+/**
+ * The same rule with no backslashes, for a settings file that would take them away: the `.properties` format and then
+ * Quarkus's list parser each drop one, and the pattern would silently stop matching. `[.]` and `[0-9]` mean the same.
+ */
+export const LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH = LOCAL_FRONTEND_ORIGIN_PATTERN.replaceAll(String.raw `\.`, "[.]").replaceAll(String.raw `\d`, "[0-9]");
 /** The comment scaffolded next to the rule, so a developer knows why the API has CORS at all. */
 export const LOCAL_FRONTEND_CORS_REASON = "The frontend runs on its own *.localhost origin (app.<project>.localhost), so the browser needs CORS to call this API.";
 /** The JavaScript declaration of the rule, for the JS and TS backends. */

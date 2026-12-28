@@ -233,6 +233,7 @@ describe("resource in a local-processes project (#995)", () => {
     { language: "python", expectedCommand: 'pip install -e ".[dev]"' },
     { language: "go", expectedCommand: "go mod tidy" },
     { language: "rust", expectedCommand: "cargo build" },
+    { language: "java", expectedCommand: "mvn compile" },
   ])(
     "omits the Docker-only note from Next steps for --language $language --local (#109)",
     async ({ language, expectedCommand }) => {

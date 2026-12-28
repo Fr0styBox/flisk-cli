@@ -41,6 +41,7 @@ export const BACKEND_FRAMEWORKS = {
  */
 export const BACKEND_FRAMEWORK_LANGUAGE_ALIASES = {
     fastapi: "python",
+    quarkus: "java",
 };
 /** The language a framework alias names, or undefined when the id is not an alias. */
 export function backendFrameworkAliasLanguage(frameworkId) {
