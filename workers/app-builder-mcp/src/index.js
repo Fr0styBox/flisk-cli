@@ -5,6 +5,7 @@ import { FAVICON_ICO_BASE64, ICON_SVG, TOUCH_PNG_BASE64 } from "./icon.js";
 import { ICON_512_PNG_BASE64 } from "./icon-512.js";
 import { MAX_BODY_BYTES, overLimit } from "./limits.js";
 import { appBuilderMcpRoute } from "./mcp.js";
+import { notFoundPage } from "./not-found.js";
 import { withSecurityHeaders } from "./security-headers.js";
 
 const bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -20,6 +21,14 @@ const PAGE = `<!doctype html>
 <title>Flisk Build: make an app from plain words</title>
 <meta name="description" content="Tell your AI what app you want. It plans the parts and gives you the exact commands to build and run it on your own computer.">
 <link rel="canonical" href="https://build.flisk.si/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Flisk Build: make an app from plain words">
+<meta property="og:description" content="Tell your AI what app you want. It plans the parts and gives you the exact commands to build and run it on your own computer.">
+<meta property="og:url" content="https://build.flisk.si/">
+<meta property="og:image" content="https://build.flisk.si/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -175,6 +184,8 @@ const app = {
       const cache = hit[0].startsWith("text/html") ? "no-cache" : "public, max-age=86400";
       return new Response(request.method === "HEAD" ? null : hit[1], { headers: { "content-type": hit[0], "cache-control": cache, "access-control-allow-origin": "*" } });
     }
+    // A person who followed a wrong link gets a page with a way back; a program gets JSON.
+    if ((request.method === "GET" || request.method === "HEAD") && (request.headers.get("accept") ?? "").includes("text/html")) return notFoundPage(request.method);
     return json({ error: "not_found", hint: "The MCP server is at /mcp" }, 404);
   },
 };
