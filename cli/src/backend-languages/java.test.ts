@@ -49,6 +49,13 @@ describe("Java backend language module", () => {
     }
   });
 
+  it("lets a page on plain localhost call the service in dev mode only, where Quarkus would answer 403", () => {
+    const lines = generatedFile("orders", SETTINGS).split("\n");
+    const origins = (key: string) => lines.find((line) => line.startsWith(`${key}=`)) ?? "";
+    expect(origins("%dev.quarkus.http.cors.origins")).toContain("/^https?://localhost(:[0-9]+)?$/");
+    expect(origins("quarkus.http.cors.origins")).not.toContain("//localhost");
+  });
+
   it("puts no backslash in the settings file, where Quarkus would drop it from the CORS rule", () => {
     expect(generatedFile("orders", SETTINGS)).not.toContain("\\");
     const plain = new RegExp(LOCAL_FRONTEND_ORIGIN_PATTERN);

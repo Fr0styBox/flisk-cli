@@ -10,6 +10,11 @@ export const JAVA_RELEASE = "21";
  * so Tilt rebuilds the image when a watched file changes. `-Ddebug=false` keeps two services from fighting over port 5005.
  */
 export const JAVA_DEV_COMMAND = "mvn quarkus:dev -Ddebug=false";
+/**
+ * Quarkus answers 403 to an origin it does not know, where the other backends only leave out the CORS header. With `--local`
+ * the website's dev server passes on the browser's own origin, http://localhost:<port>, so dev mode has to know it.
+ */
+const LOCALHOST_ORIGIN_PATTERN = "^https?://localhost(:[0-9]+)?$";
 export const javaBackendProvider = {
     id: "java",
     label: "Java 21 (Quarkus)",
@@ -115,6 +120,8 @@ quarkus.package.jar.add-runner-suffix=false
 # ${LOCAL_FRONTEND_CORS_REASON}
 quarkus.http.cors.enabled=true
 quarkus.http.cors.origins=/${LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH}/
+# mvn quarkus:dev runs without the *.localhost gateway, so a page on plain http://localhost:<port> may call it too.
+%dev.quarkus.http.cors.origins=/${LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH}/,/${LOCALHOST_ORIGIN_PATTERN}/
 
 # Tests pick a free port, so they run beside a started service.
 %test.quarkus.http.test-port=0

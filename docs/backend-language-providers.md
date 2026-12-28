@@ -246,7 +246,7 @@ them. Like Rust it has no live update: Tilt rebuilds the image when `pom.xml` or
 
 - **Another origin gets 403.** Quarkus refuses a browser request from an origin that `quarkus.http.cors.origins` does not match, where the
   other backends answer without the CORS header.
-- **Without Docker,** `flisk resource api --type backend --language java --local` runs `mvn quarkus:dev`, which reloads on save. That needs
+- **Without Docker,** `flisk resource api --type backend --language java --local` runs `mvn quarkus:dev`, which picks up an edit on the next request. That needs
   Maven and Java 21 or newer on your computer.
 - **Why these versions, and why Quarkus first:** see [the Java ADR](design/adr-java-backends.md).
 
