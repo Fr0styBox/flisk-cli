@@ -198,7 +198,9 @@ export function containerErrors(manifest, displayPath) {
     if (container.hostname !== undefined && manifest.sidecarOf) {
         errors.push(`${field}.hostname: does not apply to a sidecar (sidecarOf), which shares another container's network`);
     }
-    if (container.hostname !== undefined && Number(manifest.replicas) > 1) {
+    if (container.hostname !== undefined &&
+        typeof manifest.replicas === "number" &&
+        manifest.replicas > 1) {
         errors.push(`${field}.hostname: does not apply with replicas, which would all take the same name`);
     }
     const { tmpfs } = container;

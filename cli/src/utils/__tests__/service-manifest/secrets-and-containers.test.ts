@@ -348,6 +348,9 @@ describe("containerErrors", () => {
     const errors = containerErrors({ ...byo({ hostname: "a" }), replicas: 2 }, file);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain("does not apply with replicas");
+    // A wrong type is left to the field checks and does not throw here.
+    const odd = { ...byo({ hostname: "a" }), replicas: { toString: 0 } };
+    expect(containerErrors(odd, file)).toEqual([]);
   });
 
   it("is part of validateServiceManifest", () => {
