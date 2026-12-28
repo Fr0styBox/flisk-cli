@@ -126,7 +126,7 @@ export function serviceManifestTypoNotes(resources) {
 const BUN_LIVE_RELOAD_APP_TYPES = new Set(["backend", "worker", "agent", "mcp"]);
 function liveReloadApplies(manifest) {
     const language = manifest.language ?? "bun";
-    if (language === "go")
+    if (language === "go" || language === "java")
         return true;
     return language === "bun" && BUN_LIVE_RELOAD_APP_TYPES.has(String(manifest.appType ?? "backend"));
 }
@@ -234,7 +234,7 @@ export function validateServiceManifest(value, displayPath) {
     // Go opts in with `true`. A Bun backend, worker, agent or MCP server reloads by default (#3395), so `true` only restates that; other
     // Bun app types (frontend, bring-your-own, library, SDK) have no watcher, and any other language ignores it.
     if (liveReload === true && !liveReloadApplies(manifest)) {
-        warnings.push(`${displayPath}.dev.liveReload: only applies to Go services and Bun backends, workers, agents and MCP servers; it is ignored here`);
+        warnings.push(`${displayPath}.dev.liveReload: only applies to Go and Java services and Bun backends, workers, agents and MCP servers; it is ignored here`);
     }
     const testOnSave = dev && typeof dev === "object" && !Array.isArray(dev)
         ? dev.testOnSave

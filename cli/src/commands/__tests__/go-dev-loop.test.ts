@@ -101,10 +101,48 @@ if 'EXPOSE 4100' not in dev: fail('port contract changed')
   it("does not offer a development target for other languages", () => {
     const result = evaluateStarlark(languageDockerfile, {
       args: `load(${JSON.stringify(languageDockerfile)}, 'generate_language_dockerfile')
-for lang in ['python', 'rust', 'rattle', 'java']:
+for lang in ['python', 'rust', 'rattle']:
     plain = generate_language_dockerfile('services/shop/orders', lang, 4100)
     flagged = generate_language_dockerfile('services/shop/orders', lang, 4100, True)
     if plain != flagged: fail(lang + ' output must not change when dev is requested')
+`,
+    });
+    expect(result.status, result.stderr).toBe(0);
+  });
+});
+
+describe.skipIf(!hasTilt)("Java development Dockerfile", { timeout: 30_000 }, () => {
+  it("adds a development target that packs offline and swaps the JAR, and leaves the default Dockerfile free of it", () => {
+    const result = evaluateStarlark(languageDockerfile, {
+      args: `load(${JSON.stringify(languageDockerfile)}, 'generate_language_dockerfile')
+default = generate_language_dockerfile('services/shop/orders', 'java', 4100)
+dev = generate_language_dockerfile('services/shop/orders', 'java', 4100, True)
+if 'AS development' in default or 'flisk-java-watch' in default: fail('the default Java Dockerfile must not gain a development target')
+if 'FROM source AS development' not in dev or 'CMD ["flisk-java-watch"]' not in dev: fail('missing development target')
+if 'cp -a /m2-cache/repository /root/.m2/' not in dev: fail('the running container has no cache mount, so the packages must be in the image')
+if 'if rm -rf target/classes && mvn -o -q -B -Dmaven.test.skip=true package && cp target/app.jar "$next" ; then' not in dev: fail('the watcher must build into a staging file, offline')
+if 'setsid java -jar "$app" &' not in dev: fail('the watcher must run the packed JAR')
+if "-not -path './target/*'" not in dev: fail('its own build output must not trigger a build')
+for word in ['LANGUAGE_NAME', 'APP_FILE', 'IGNORED', 'START_COMMAND', 'BUILD_COMMAND']:
+    if word in dev: fail(word + ' was not filled in')
+if 'AS production' not in dev: fail('the production target must remain available')
+`,
+    });
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  it("lifts the CPU limit only while a Java service reloads", () => {
+    const byoContainer = join(
+      repoRoot,
+      "runtime/engine/topologies/platform/docker/compose/byo_container.star",
+    );
+    const result = evaluateStarlark(byoContainer, {
+      args: `load(${JSON.stringify(byoContainer)}, 'byo_container_options', 'DEFAULT_DEPLOY_SECTION')
+on = {'dev': {'liveReload': True}}
+java = byo_container_options(dict(on, language='java')).deploy
+if 'cpus' in java or 'memory: 1G' not in java: fail('Maven needs more than half a CPU: ' + java)
+if byo_container_options({'language': 'java'}).deploy != DEFAULT_DEPLOY_SECTION: fail('java without liveReload keeps the limits')
+if byo_container_options(dict(on, language='go')).deploy != DEFAULT_DEPLOY_SECTION: fail('go keeps the limits')
 `,
     });
     expect(result.status, result.stderr).toBe(0);
@@ -124,16 +162,18 @@ const manifestResource = read(
 );
 
 describe.skipIf(!hasTilt)("Go live reload switch", { timeout: 30_000 }, () => {
-  it("is on only for a Go service with dev.liveReload true", () => {
+  it("is on only for a Go or Java service with dev.liveReload true", () => {
     const result = evaluateStarlark(languageDockerfile, {
-      args: `load(${JSON.stringify(languageDockerfile)}, 'go_live_reload_enabled')
-if not go_live_reload_enabled({'language': 'go', 'dev': {'liveReload': True}}): fail('go + liveReload must enable it')
-if go_live_reload_enabled({'language': 'go'}): fail('default must stay off')
-if go_live_reload_enabled({'language': 'go', 'dev': {'liveReload': False}}): fail('false must stay off')
-if go_live_reload_enabled({'language': 'python', 'dev': {'liveReload': True}}): fail('only Go is supported')
-if go_live_reload_enabled({'dev': {'liveReload': True}}): fail('a missing language is Bun')
-if go_live_reload_enabled({'language': 'go', 'dev': 'yes'}): fail('a malformed dev block must not enable it')
-if go_live_reload_enabled(None): fail('no manifest must not enable it')
+      args: `load(${JSON.stringify(languageDockerfile)}, 'opt_in_live_reload_enabled')
+if not opt_in_live_reload_enabled({'language': 'go', 'dev': {'liveReload': True}}): fail('go + liveReload must enable it')
+if not opt_in_live_reload_enabled({'language': 'java', 'framework': 'spring-boot', 'dev': {'liveReload': True}}): fail('java + liveReload must enable it')
+if opt_in_live_reload_enabled({'language': 'java'}): fail('java must stay off by default')
+if opt_in_live_reload_enabled({'language': 'go'}): fail('default must stay off')
+if opt_in_live_reload_enabled({'language': 'go', 'dev': {'liveReload': False}}): fail('false must stay off')
+if opt_in_live_reload_enabled({'language': 'python', 'dev': {'liveReload': True}}): fail('python reloads by itself')
+if opt_in_live_reload_enabled({'dev': {'liveReload': True}}): fail('a missing language is Bun')
+if opt_in_live_reload_enabled({'language': 'go', 'dev': 'yes'}): fail('a malformed dev block must not enable it')
+if opt_in_live_reload_enabled(None): fail('no manifest must not enable it')
 `,
     });
     expect(result.status, result.stderr).toBe(0);
@@ -144,7 +184,7 @@ if go_live_reload_enabled(None): fail('no manifest must not enable it')
 // docker_build and live_update objects, which a unit evaluation cannot create.
 describe("Go development wiring", () => {
   it("generates the development Dockerfile target only when the switch is on", () => {
-    expect(manifestResource).toContain("dev=Docker.go_live_reload(manifest)");
+    expect(manifestResource).toContain("dev=Docker.opt_in_live_reload(manifest)");
   });
 
   it("builds the development target in Tilt instead of production when the switch is on", () => {
@@ -153,10 +193,14 @@ describe("Go development wiring", () => {
     );
     expect(tsBuilder).toContain("target=target,");
     expect(imageBuild).toContain(
-      "return 'development' if Docker.go_live_reload(manifest) else 'production'",
+      "return 'development' if opt_in_live_reload(config) else 'production'",
     );
     expect(imageBuild).toContain(
       "if _uses_generated_dockerfile(config) and Docker.bun_live_reload(manifest, config['res_path']):",
+    );
+    // A Dockerfile the user wrote has no `development` stage.
+    expect(imageBuild).toContain(
+      "return _uses_generated_dockerfile(config) and Docker.opt_in_live_reload(config.get('manifest', {}))",
     );
     // docker_build gets its target from the shared helper.
     expect(imageBuild).toContain("target = image_target(config),");
@@ -189,10 +233,13 @@ describe("Go development wiring", () => {
     expect(liveUpdate).toContain("fall_back_on(");
     expect(liveUpdate).toContain("'go.mod'");
     expect(liveUpdate).toContain("'go.sum'");
+    // Java syncs only src/, so a target/ built on the host never lands in the container.
+    expect(liveUpdate).toContain("fall_back_on([source_dir + 'pom.xml'");
+    expect(liveUpdate).toContain("sync(source_dir + 'src', '/app/' + full_res_path + '/src'),");
     // Without the switch Go still has no live-update rules.
-    expect(liveUpdate).toContain("if language_rebuilds_on_change(language, go_live_reload):");
+    expect(liveUpdate).toContain("if language_rebuilds_on_change(language, opt_in_live_reload):");
     expect(
-      liveUpdate.indexOf("if language_rebuilds_on_change(language, go_live_reload):"),
+      liveUpdate.indexOf("if language_rebuilds_on_change(language, opt_in_live_reload):"),
     ).toBeLessThan(liveUpdate.indexOf("live_update_rules.append(sync(full_sync_path, dest))"));
   });
 });

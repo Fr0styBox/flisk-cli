@@ -395,7 +395,7 @@ describe("service manifest compatibility", () => {
     expect(resultString.errors).toEqual([]);
   });
 
-  it("warns that dev.liveReload only applies to Go services", () => {
+  it("warns that dev.liveReload only applies to Go and Java services", () => {
     const base = manifestBase();
     const result = validateServiceManifest(
       { ...base, language: "python", dev: { liveReload: true } },
@@ -410,6 +410,12 @@ describe("service manifest compatibility", () => {
       "service.json",
     );
     expect(resultFalse.warnings).toEqual([]);
+
+    const java = validateServiceManifest(
+      { ...base, language: "java", dev: { liveReload: true } },
+      "service.json",
+    );
+    expect(java.warnings).toEqual([]);
 
     // A Bun backend reloads by default, so the flag is not ignored there.
     const bun = validateServiceManifest({ ...base, dev: { liveReload: true } }, "service.json");

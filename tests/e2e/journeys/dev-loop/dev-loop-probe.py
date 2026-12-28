@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Flisk Landscape contributors
 # SPDX-License-Identifier: MIT
-"""Drive the Go development loop of a running `flisk up` project and check what it does (#369).
+"""Drive the Go or Java development loop of a running `flisk up` project and check what it does (#369).
 
-Called by tests/e2e/journeys/dev-loop/go-dev-loop.sh. It edits main.go, polls the service through Traefik every 25 ms, reads Tilt's own log, and exits 1
+Called by tests/e2e/journeys/dev-loop/dev-loop.sh. It edits the source file that holds the service's version, polls the service through Traefik every 25 ms, reads Tilt's own log, and exits 1
 if an acceptance check fails:
 
   1. each valid edit is served without recreating the container or rebuilding the image,
   2. the app is never down for long during an edit: a stretch of refused connections or 502s (the swap gap) must be no longer than
-     max(1 s, 30% of that edit's edit-to-ready time). The old build has to keep serving while the new one compiles; a watcher that
+     max(1 s for Go or 2.5 s for Java, whose JVM takes that long to start; 30% of that edit's edit-to-ready time). The old build has to keep serving while the new one compiles; a watcher that
      stops the app first is down for the whole compile and fails this. A Traefik 503 (its 10 s health check removed the route while
      the app restarted) is reported, not failed: it is Traefik's behaviour, not the watcher's,
   3. a broken edit puts the compiler error in Tilt's log and the last good build keeps serving,
   4. the next valid edit is served again,
-  5. a go.mod change takes the dependency path: Tilt rebuilds the image and recreates the container, and the new response is served.
+  5. a change to the dependency file (go.mod, pom.xml) takes the dependency path: Tilt rebuilds the image and recreates the container, and the new response is served.
 
-usage: go-dev-loop-probe.py <main.go> <traefik-port> <host> <route> <container> <tilt-port> <edits> [--max-ready S]
+usage: dev-loop-probe.py <go|java> <service-dir> <traefik-port> <host> <route> <container> <tilt-port> <edits> [--max-ready S]
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime
+import glob
 import http.client
 import os
 import re
@@ -32,7 +33,8 @@ import threading
 import time
 
 ap = argparse.ArgumentParser()
-ap.add_argument("main_go")
+ap.add_argument("language", choices=["go", "java"])
+ap.add_argument("service_dir")
 ap.add_argument("traefik_port")
 ap.add_argument("host")
 ap.add_argument("route")
@@ -51,6 +53,34 @@ if (
     or any(ord(char) < 0x20 for char in args.route)
 ):
     ap.error("traefik_port must be in 1..65535 and route must be a path starting with a single /")
+
+# What differs per language: the file with the version, how the version is written there, a line that cannot compile, the dependency
+# file and a harmless change to it.
+if args.language == "go":
+    source_file = os.path.join(args.service_dir, "main.go")
+    version_field = r'("version":\s*)"([^"]*)"'
+    dependency_file = "go.mod"
+    start_allowance = 1.0
+else:
+    # ApiResource.java (Quarkus) or ApiController.java (Spring Boot).
+    (source_file,) = glob.glob(os.path.join(args.service_dir, "src/main/java/app/Api*.java"))
+    version_field = r'(new Info\("[^"]*", )"([^"]*)"'
+    dependency_file = "pom.xml"
+    start_allowance = 2.5
+
+
+def break_source(text: str) -> str:
+    """The source with a reference to a name that does not exist, which fails to compile whatever the service looks like."""
+    if args.language == "go":
+        return text + "\nvar _ = undefinedHandlerForFliskProbe\n"
+    return text + "\nclass FliskProbe { Object broken = undefinedHandlerForFliskProbe; }\n"
+
+
+def touch_dependencies(text: str) -> str:
+    comment = "flisk-probe: dependency file changed"
+    return text + (f"\n// {comment}\n" if args.language == "go" else f"\n<!-- {comment} -->\n")
+
+
 failures: list[str] = []
 samples: list[tuple[float, str]] = []  # (time, "200 <version>" | "HTTP 502" | "ERR ...")
 stop = False
@@ -86,20 +116,20 @@ def poll() -> None:
 
 
 def read_source() -> str:
-    with open(args.main_go) as f:
+    with open(source_file) as f:
         return f.read()
 
 
 def write_source(text: str) -> float:
     t = time.time()
-    with open(args.main_go, "w") as f:
+    with open(source_file, "w") as f:
         f.write(text)
     return t
 
 
 def set_version(src: str, version: str) -> str:
-    out, n = re.subn(r'"version":\s*"[^"]*"', f'"version":   "{version}"', src)
-    assert n == 1, "scaffold main.go no longer has the version field this probe edits"
+    out, n = re.subn(version_field, rf'\g<1>"{version}"', src)
+    assert n == 1, "the scaffold no longer has the version field this probe edits"
     return out
 
 
@@ -175,7 +205,7 @@ th.start()
 try:
     # The caller waited for the first 200, so the scaffold's own response is already being served.
     time.sleep(1)
-    base_version = re.search(r'"version":\s*"([^"]*)"', original).group(1)  # type: ignore[union-attr]
+    base_version = re.search(version_field, original).group(2)  # type: ignore[union-attr]
     if samples[-1][1] != f"200 {base_version}":
         failures.append(f"before any edit the service answered {samples[-1][1]!r}, expected 200 {base_version}")
     before = identity()
@@ -198,10 +228,10 @@ try:
             # Not a failure (Traefik's 10 s health check removed the route while the app restarted, which the watcher cannot
             # control and which would make this check flaky), but a client saw it, so say so loudly.
             print(f"WARNING: edit {i}: Traefik answered 503 for {seconds_503:.1f}s while the app restarted")
-        limit = max(1.0, 0.3 * took)
+        limit = max(start_allowance, 0.3 * took)
         if hard > limit:
             failures.append(
-                f"edit {i}: the app was unreachable for {hard:.2f}s (limit {limit:.2f}s = max(1s, 30% of {took:.2f}s)); "
+                f"edit {i}: the app was unreachable for {hard:.2f}s (limit {limit:.2f}s = max({start_allowance}s, 30% of {took:.2f}s)); "
                 "the old build must keep serving while the new one compiles"
             )
         time.sleep(2.0)
@@ -212,8 +242,7 @@ try:
 
     # A broken edit: the compiler error reaches Tilt's log and the last good build keeps serving.
     good_version = version
-    # A package-level reference to a name that does not exist fails to compile whatever the service looks like.
-    broken = set_version(original, "9.9.9") + "\nvar _ = undefinedHandlerForFliskProbe\n"
+    broken = break_source(set_version(original, "9.9.9"))
     t_broken = write_source(broken)
     deadline = time.time() + 40
     while time.time() < deadline and "undefinedHandlerForFliskProbe" not in tilt_log():
@@ -247,23 +276,23 @@ try:
     # A dependency file cannot be picked up by a restart: it falls back to an image rebuild, which recreates the container.
     # Read the rebuild times first; the container's log starts over after the recreate.
     cycles = [secs for outcome, secs in rebuild_times() if outcome == "ok"]
-    go_mod = os.path.join(os.path.dirname(args.main_go), "go.mod")
-    with open(go_mod) as f:
-        go_mod_text = f.read()
+    dependency_path = os.path.join(args.service_dir, dependency_file)
+    with open(dependency_path) as f:
+        dependency_text = f.read()
     before_dep = identity()
     t_dep = time.time()
-    with open(go_mod, "w") as f:
-        f.write(go_mod_text + "\n// flisk-probe: dependency file changed\n")
+    with open(dependency_path, "w") as f:
+        f.write(touch_dependencies(dependency_text))
     write_source(set_version(original, "4.0.0"))
     dep_took = wait_served(t_dep, "4.0.0", 300.0)
     after_dep = identity()
     if dep_took is None:
-        failures.append("after a go.mod change the rebuilt service was not served within 300s")
+        failures.append(f"after a {dependency_file} change the rebuilt service was not served within 300s")
     elif before_dep[1] == after_dep[1]:
-        failures.append("a go.mod change was applied without rebuilding the image")
+        failures.append(f"a {dependency_file} change was applied without rebuilding the image")
     elif before_dep[0] == after_dep[0]:
-        failures.append("a go.mod change rebuilt the image but did not recreate the container")
-    print(f"go.mod change: image rebuilt: {before_dep[1] != after_dep[1]}, container recreated: {before_dep[0] != after_dep[0]}; new response served after "
+        failures.append(f"a {dependency_file} change rebuilt the image but did not recreate the container")
+    print(f"{dependency_file} change: image rebuilt: {before_dep[1] != after_dep[1]}, container recreated: {before_dep[0] != after_dep[0]}; new response served after "
           f"{'%.1fs' % dep_took if dep_took is not None else 'NEVER'}")
 
     # Cycles are in order: one per valid edit, then the recovery edit. Only trust the pairing when the counts agree.

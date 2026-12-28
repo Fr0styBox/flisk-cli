@@ -51,7 +51,7 @@ local('cat > "' + ${JSON.stringify(out)} + '"', quiet = True, stdin = str(encode
     }
   });
 
-  it("rebuilds the image for compiled languages, and for Go only without dev.liveReload", () => {
+  it("rebuilds the image for compiled languages, and for Go and Java only without dev.liveReload", () => {
     const behaviour = Object.fromEntries(
       Object.entries(engine).map(([id, l]) => [id, [l.rebuilds, l.rebuildsWithLiveReload]]),
     );
@@ -61,7 +61,7 @@ local('cat > "' + ${JSON.stringify(out)} + '"', quiet = True, stdin = str(encode
       rust: [true, true],
       node: [false, false],
       rattle: [true, true],
-      java: [true, true],
+      java: [true, false],
     });
   });
 });

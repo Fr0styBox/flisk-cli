@@ -24,6 +24,7 @@ load('./live_update.star',
 load('./image_build.star',
      _register_docker_build = 'register_docker_build',
      _register_deferred_image_prebuild = 'register_deferred_image_prebuild',
+     _opt_in_live_reload = 'opt_in_live_reload',
      'image_prebuild_deps',
      'needs_image_prebuild',
      'uses_own_dockerfile')
@@ -76,7 +77,7 @@ def _register_single_resource(config, resource_path, compose_project_name, auto_
             language=config.get('manifest', {}).get('language', 'bun'),
             # A Next.js image is Node with no Bun install step: syncing sources is enough, `next dev` reloads itself.
             node_frontend=Docker.is_next_frontend(config.get('manifest', {})),
-            go_live_reload=Docker.go_live_reload(config.get('manifest', {})),
+            opt_in_live_reload=_opt_in_live_reload(config),
             bun_backend_entry=_bun_backend_entry(config),
         )
         if not _watch_enabled(config.get('project_root', '')):

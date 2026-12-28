@@ -164,12 +164,12 @@ and answers `GET /health`. For Gin, replace `main.go` and `go.mod` with your own
 that `go mod tidy` writes, and set `dev.liveReload`. [`examples/byo/gin`](../examples/byo/gin/README.md) is the app to start from.
 
 Checked with a real `flisk up`: the Gin example (Gin 1.12.0, `go 1.25.0`, plus a `version` field on `GET /` for the script to edit) as a native Go
-service with `liveReload`, through `tests/e2e/journeys/dev-loop/go-dev-loop.sh` with `GO_SERVICE_DIR` pointing at it. Edit-to-ready over 8 edits was
+service with `liveReload`, through `tests/e2e/journeys/dev-loop/dev-loop.sh` with `GO_SERVICE_DIR` pointing at it. Edit-to-ready over 8 edits was
 2.25 s / 3.14 s / 5.82 s (min / median / max, load average about 7, a larger binary than the scaffold), the app was unreachable for at most
 0.20 s, a broken edit put the compiler error in the Tilt log while the last good build kept serving, and a `go.mod` change rebuilt the image and
 recreated the container in 124 s, including the Go 1.25 toolchain download. First start was 146 s.
 
-`tests/e2e/journeys/dev-loop/go-dev-loop.sh` also passed, one run each on the same Mac, for the other three Go examples under `examples/byo`: Fiber v2.52.5
+`tests/e2e/journeys/dev-loop/dev-loop.sh` also passed, one run each on the same Mac, for the other three Go examples under `examples/byo`: Fiber v2.52.5
 (`go 1.23`), Echo v4.16.0 and chi v5.3.2 (both `go 1.25`). The examples in the repository have no `go.sum` and no `version` field, so for
 these runs I added a `go.sum` (from `go mod tidy`) and a `version` field on `GET /` locally; the committed examples are unchanged. These
 were 5 edits each, not the Gin run's 8, at a load average of 7 to 10: median edit-to-ready 1.85 s (Fiber), 1.57 s (Echo) and 1.55 s (chi),
@@ -182,7 +182,7 @@ generate its image: see [docs/byo.md](byo.md#limits). Use the native Go provider
 
 ### Measured: edit-to-ready through Traefik
 
-`tests/e2e/journeys/dev-loop/go-dev-loop.sh` runs the scaffolded service with `liveReload` through a real `flisk up`, edits `main.go`, and polls the
+`tests/e2e/journeys/dev-loop/dev-loop.sh` runs the scaffolded service with `liveReload` through a real `flisk up`, edits `main.go`, and polls the
 route through Traefik every 25 ms until the edited response appears. "Rebuild" is the container's own clock from `change detected` to
 `restarted`; "sync+poll" is the rest (Tilt copying the file in, the watcher's 0.2 s poll, and Traefik).
 
@@ -200,7 +200,7 @@ build kept answering while the slow compile ran. Treat these as one machine's nu
 was met on the median in the run above, not by every edit (the slowest was 2.5 s) and not in the busier run. The table is the scaffolded service only; Gin, Fiber, Echo and chi
 are under [Gin and other Go frameworks](#gin-and-other-go-frameworks).
 
-Run it yourself: `tests/e2e/journeys/dev-loop/go-dev-loop.sh [edits]` (Docker, Tilt, Python 3 and a built CLI). It fails if the app itself is down for longer than
+Run it yourself: `tests/e2e/journeys/dev-loop/dev-loop.sh [edits]` (Docker, Tilt, Python 3 and a built CLI). It fails if the app itself is down for longer than
 a swap should take (refused connections or 502s; a Traefik `503` from its health check is printed as a warning, not counted), if the compiler error is missing from the Tilt log, if the service does not keep serving after a broken edit, or if a
 `go.mod` change does not rebuild the image.
 
@@ -242,7 +242,21 @@ neither Java nor Maven installed: the image has both.
 The engine generates the image: a `maven:3-eclipse-temurin-21` build stage, a `test` stage that runs `mvn test`, and an
 `eclipse-temurin:21-jre` `production` stage. The build packs the app and its libraries into one runnable JAR, `target/app.jar`, so
 `java -jar target/app.jar` also runs it by hand. A BuildKit cache mount keeps the Maven packages, so only the first build downloads
-them. Like Rust it has no live update: Tilt rebuilds the image when `pom.xml` or a file under `src/` changes.
+them. By default it has no live update: Tilt rebuilds the image when `pom.xml` or a file under `src/` changes.
+
+**Reload on save** is a switch in `service.json`, for Quarkus and Spring Boot alike. Run `flisk up` again after adding it:
+
+```json
+{ "dev": { "liveReload": true } }
+```
+
+It works like [the Go one](#opt-in-live-reload): the old build keeps serving while the new one is packed, and a compile error goes to the log
+without taking the service down. A changed `pom.xml` still rebuilds the image. Two things differ. The container has no CPU limit and up to 1 GB
+of memory, because Maven runs beside the app. And tests are neither compiled nor run on save.
+
+Measured on 4 CPUs over 3 edits each: 4.1 to 4.8 s from save to answer with Spring Boot, 1.5 to 1.9 s of it without an answer while the JVM
+started. Quarkus packs in 6.5 s. One Quarkus edit was served after 7.7 s; the other two took 17 s, because Traefik's health check hit the
+restart and answered 503 for 10 s. `tests/e2e/journeys/dev-loop/run.sh DL2` repeats this.
 
 - **Another origin gets 403.** Quarkus refuses a browser request from an origin that `quarkus.http.cors.origins` does not match, where the
   other backends answer without the CORS header.

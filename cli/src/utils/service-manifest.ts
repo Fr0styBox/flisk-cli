@@ -207,7 +207,7 @@ const BUN_LIVE_RELOAD_APP_TYPES = new Set(["backend", "worker", "agent", "mcp"])
 
 function liveReloadApplies(manifest: Record<string, unknown>): boolean {
   const language = manifest.language ?? "bun";
-  if (language === "go") return true;
+  if (language === "go" || language === "java") return true;
   return language === "bun" && BUN_LIVE_RELOAD_APP_TYPES.has(String(manifest.appType ?? "backend"));
 }
 
@@ -329,7 +329,7 @@ export function validateServiceManifest(
   // Bun app types (frontend, bring-your-own, library, SDK) have no watcher, and any other language ignores it.
   if (liveReload === true && !liveReloadApplies(manifest)) {
     warnings.push(
-      `${displayPath}.dev.liveReload: only applies to Go services and Bun backends, workers, agents and MCP servers; it is ignored here`,
+      `${displayPath}.dev.liveReload: only applies to Go and Java services and Bun backends, workers, agents and MCP servers; it is ignored here`,
     );
   }
   const testOnSave =

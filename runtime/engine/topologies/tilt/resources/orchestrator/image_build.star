@@ -66,6 +66,12 @@ def uses_own_dockerfile(config):
     return bool(config.get('dockerfile', '')) and not _uses_generated_dockerfile(config)
 
 
+def opt_in_live_reload(config):
+    """True when a Go or Java service asked for `dev.liveReload` and Flisk generates its Dockerfile. One the user wrote has no
+    such `development` stage, so it keeps building `production` and rebuilds on an edit."""
+    return _uses_generated_dockerfile(config) and Docker.opt_in_live_reload(config.get('manifest', {}))
+
+
 def image_target(config):
     """The Dockerfile target Tilt builds and the deferStart prebuild must match: `development` wherever a stage reloads on a sync."""
     manifest = config.get('manifest', {})
@@ -76,7 +82,7 @@ def image_target(config):
     # stale dist (#3395). A Dockerfile the user wrote may have no such stage (or only `production`), so it keeps building `production`.
     if _uses_generated_dockerfile(config) and Docker.bun_live_reload(manifest, config['res_path']):
         return 'development'
-    return 'development' if Docker.go_live_reload(manifest) else 'production'
+    return 'development' if opt_in_live_reload(config) else 'production'
 
 
 # Runs instead of a second image build once `<name>-image` built the image. `<prebuild Dockerfile>.built` is stamped when

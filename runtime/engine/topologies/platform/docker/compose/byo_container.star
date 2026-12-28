@@ -11,6 +11,8 @@
 # cli/src/utils/service-manifest.ts. This file has no load() on purpose.
 # =============================================================================
 
+load("../dockerfile/language_dockerfile.star", "opt_in_live_reload_enabled")
+
 _CAP_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ_"
 _USER_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-:"
 _SECURITY_OPT_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-:=/"
@@ -284,6 +286,10 @@ def _deploy_section(cpus, memory, gpus):
 
 DEFAULT_DEPLOY_SECTION = _flisk_deploy_section()
 
+# Java with `dev.liveReload` runs Maven beside the app. Half a CPU made each build take over 20 seconds instead of 5, so it has no CPU
+# limit (a fixed higher one is refused by Docker on a machine with fewer CPUs), and room for both processes.
+_JAVA_LIVE_RELOAD_DEPLOY_SECTION = _deploy_section(None, "1G", None)
+
 
 def byo_container_options(manifest):
     """Compose settings from service.json `container` for a bring-your-own resource.
@@ -297,7 +303,8 @@ def byo_container_options(manifest):
     if manifest and manifest.get('appType') == 'bring-your-own' and container == None:
         return struct(init = True, section = "", deploy = "", network_aliases = [])
     if container == None or manifest.get('appType') != 'bring-your-own':
-        return struct(init = True, section = "", deploy = DEFAULT_DEPLOY_SECTION, network_aliases = [])
+        java_reload = bool(manifest) and manifest.get('language') == 'java' and opt_in_live_reload_enabled(manifest)
+        return struct(init = True, section = "", deploy = _JAVA_LIVE_RELOAD_DEPLOY_SECTION if java_reload else DEFAULT_DEPLOY_SECTION, network_aliases = [])
     if type(container) != "dict":
         fail("MANIFEST ERROR: 'container' must be an object")
 
