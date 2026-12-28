@@ -1,1 +1,0 @@
-- Speed up `flisk logs --tail` for local-process services with large logs, reducing latency and memory usage while preserving run selection, timestamp filtering, and rotated log retrieval (#894).

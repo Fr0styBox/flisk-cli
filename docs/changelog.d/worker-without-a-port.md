@@ -1,1 +1,0 @@
-- A local worker without a port or a health check no longer turns "unhealthy" a few seconds after it starts, so `flisk status --strict` passes while it runs.

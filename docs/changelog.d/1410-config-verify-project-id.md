@@ -1,1 +1,0 @@
-- `flisk config verify --json` no longer creates `.flisk/.project-id` (#1410).

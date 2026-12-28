@@ -1,1 +1,0 @@
-- Java services can reload on save: set `"dev": { "liveReload": true }` in `service.json` and run `flisk up` again. It works for Quarkus and Spring Boot. The old build keeps answering until the new one is packed.
