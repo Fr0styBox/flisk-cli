@@ -60,7 +60,7 @@
     "legal-pages": "report",
     "crawl-trap": "report",
     "agent-surface": "report",
-    "mcp-server": "report",
+    "mcp-server": "block",
     "os-command-path": "report",
     "js-regex-backtracking": "report",
     "directory-policy": "report",
