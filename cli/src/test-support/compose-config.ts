@@ -14,6 +14,8 @@
 //   - `init: true` and `restart: unless-stopped`, Flisk defaults added where the original did not set them;
 //   - `env_file`, re-emitted relative to the generated file and no longer required;
 //   - `image`, not written when the service also has `build` (the importer keeps the build);
+//   - a credential variable the service reads under another name (`SUPABASE_ANON_KEY: ${ANON_KEY}`): the importer
+//     lists `ANON_KEY` in `secrets.required`, so the generated service also gets `ANON_KEY: ${ANON_KEY}`;
 //   - top-level volume `name` and `driver`, made explicit (`name` defaults to <project>_<key>, `driver` to local).
 // Normalized as equal rather than reported: kebab service matching, `depends_on` targets rewritten to the renamed
 // names, long-form ports, the `CMD-SHELL` / `CMD sh -c` / string healthcheck forms, `build.dockerfile` defaulting
@@ -342,6 +344,31 @@ function canonicalEnvFile(envFile: unknown): unknown {
 }
 
 /**
+ * The generated service without the variables `secrets.required` adds under their own name: `NAME: ${NAME}`, only
+ * where the original service already reads `${NAME}` as the whole value of another variable.
+ */
+function withoutRequiredReferences(
+  name: string,
+  original: Record<string, unknown>,
+  generated: Record<string, unknown>,
+  documented: ParityFinding[],
+): Record<string, unknown> {
+  if (!isRecord(original.environment) || !isRecord(generated.environment)) return generated;
+  const originalEnv = original.environment;
+  const read = new Set(Object.values(originalEnv));
+  const environment = { ...generated.environment };
+  for (const [key, value] of Object.entries(environment)) {
+    if (key in originalEnv || value !== `\${${key}}` || !read.has(value)) continue;
+    delete environment[key];
+    documented.push({
+      kind: "required-reference",
+      message: `service "${name}" environment.${key}: added for secrets.required`,
+    });
+  }
+  return { ...generated, environment };
+}
+
+/**
  * The pure half of `composeConfigParity`: two normalized models in, the report out. Exported so the documented
  * differences can be unit-tested without Docker.
  */
@@ -484,7 +511,11 @@ export function compareConfigModels(
     diffValues(
       `service "${name}"`,
       canonicalService(originalService, renames, drops),
-      canonicalService(generatedService, renames, drops),
+      canonicalService(
+        withoutRequiredReferences(name, originalService, generatedService, documented),
+        renames,
+        drops,
+      ),
       serviceDiffs,
     );
     for (const message of serviceDiffs) differences.push({ kind: "field", message });

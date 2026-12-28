@@ -236,4 +236,26 @@ describe("compareConfigModels", () => {
     });
     expect(changed.differences).not.toEqual([]);
   });
+
+  it("documents a secrets.required variable only when the service already reads it", () => {
+    const original = {
+      services: { studio: { environment: { SUPABASE_ANON_KEY: "${ANON_KEY}" } } },
+    };
+    const generated = (environment: Record<string, string>) => ({
+      services: {
+        studio: { environment: { SUPABASE_ANON_KEY: "${ANON_KEY}", ...environment } },
+      },
+    });
+
+    const added = compareConfigModels(original, generated({ ANON_KEY: "${ANON_KEY}" }));
+    expect(added.differences).toEqual([]);
+    expect(added.documented.map((finding) => finding.kind)).toContain("required-reference");
+
+    expect(compareConfigModels(original, generated({ OTHER: "${OTHER}" })).differences).not.toEqual(
+      [],
+    );
+    expect(
+      compareConfigModels(original, generated({ ANON_KEY: "literal" })).differences,
+    ).not.toEqual([]);
+  });
 });
