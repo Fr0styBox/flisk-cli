@@ -68,8 +68,9 @@ test("the verdict never contradicts the reasons: 1 part is never a fit, 2-4 part
   assert.deepEqual([capped.raw, capped.total, capped.cap.limit], [70, 40, 40]);
 });
 
-test("weights follow what the CLI ships: Python and Go have scaffolds, native processes run without Docker", () => {
-  assert.ok(total(pick("python", "compose", "5-plus")) > total(pick("jvm", "compose", "5-plus")));
+test("weights follow what the CLI ships: Python, Go and Java have scaffolds, native processes run without Docker", () => {
+  assert.ok(total(pick("python", "compose", "5-plus")) > total(pick("ruby-php", "compose", "5-plus")));
+  assert.equal(total(pick("jvm", "compose", "5-plus")), total(pick("python", "compose", "5-plus")));
   assert.equal(total(pick("go", "compose", "5-plus")), total(pick("python", "compose", "5-plus")));
   assert.equal(total(pick("node", "native", "5-plus")), 82, "native processes fit as well as Compose");
   assert.ok(reasons(...Object.values(pick("python", "compose", "5-plus"))).some(([, text]) => /--language python/.test(text)));
