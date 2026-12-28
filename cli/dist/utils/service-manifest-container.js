@@ -36,6 +36,10 @@ const CONTAINER_KEYS = new Set([
     "cpus",
     "memory",
     "ipc",
+    "workingDir",
+    "hostname",
+    "tty",
+    "platform",
     "stopGracePeriod",
     "extraHosts",
     "ulimits",
@@ -59,6 +63,10 @@ const ULIMIT_NAMES = [
     "sigpending",
     "stack",
 ];
+// Mirrors _WORKDIR_CHARS, _hostname and _platform in engine/.../compose/byo_container.star.
+const WORKING_DIR_PATTERN = /^\/[A-Za-z0-9_.@+/-]*$/;
+const HOSTNAME_PATTERN = /^[A-Za-z0-9]([A-Za-z0-9.-]{0,61}[A-Za-z0-9])?$/;
+const PLATFORM_PATTERN = /^linux\/[a-z0-9_]+(\/v[0-9]+)?$/;
 const DURATION_PATTERN = /^([0-9]+(\.[0-9]+)?(us|ms|s|m|h))+$/;
 const isUlimit = (value) => Number.isInteger(value) && value >= -1;
 /** `name:address` for Compose extra_hosts: host-gateway, an IPv4 address, or an IPv6 address. */
@@ -150,7 +158,7 @@ export function containerErrors(manifest, displayPath) {
             errors.push(`${field}.${key}: expected a list of non-empty strings without control characters other than a newline or a tab${key === "entrypoint" ? " (an empty list drops the image's ENTRYPOINT)" : ""}`);
         }
     }
-    for (const key of ["init", "readOnly"]) {
+    for (const key of ["init", "readOnly", "tty"]) {
         if (container[key] !== undefined && typeof container[key] !== "boolean") {
             errors.push(`${field}.${key}: expected true or false`);
         }
@@ -176,6 +184,19 @@ export function containerErrors(manifest, displayPath) {
     if (memory !== undefined &&
         !(typeof memory === "string" && SIZE_PATTERN.test(memory) && Number.parseInt(memory, 10) > 0)) {
         errors.push(`${field}.memory: expected a size such as 8g or 512mb`);
+    }
+    for (const [key, pattern, expected] of [
+        ["workingDir", WORKING_DIR_PATTERN, "an absolute path in the container such as /usr/src/app"],
+        ["hostname", HOSTNAME_PATTERN, "a host name such as mail.example.com, at most 63 characters"],
+        ["platform", PLATFORM_PATTERN, "a Linux platform such as linux/amd64 or linux/arm64/v8"],
+    ]) {
+        const value = container[key];
+        if (value !== undefined && !(typeof value === "string" && pattern.test(value))) {
+            errors.push(`${field}.${key}: expected ${expected}`);
+        }
+    }
+    if (container.hostname !== undefined && manifest.sidecarOf) {
+        errors.push(`${field}.hostname: does not apply to a sidecar (sidecarOf), which shares another container's network`);
     }
     const { tmpfs } = container;
     if (tmpfs !== undefined &&

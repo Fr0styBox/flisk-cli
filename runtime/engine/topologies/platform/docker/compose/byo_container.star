@@ -5,7 +5,7 @@
 # Compose keys that a real image needs and that Flisk cannot infer: capabilities (WARP needs NET_ADMIN), a read-only root,
 # a fixed user, security options and a larger /dev/shm (a headless browser). GPU and HPC workloads (vLLM, Ollama, cuQuantum,
 # large state-vector simulators) also set GPUs, CPU and memory limits and IPC. Imported Compose stacks also set a command and an entrypoint, a stop grace
-# period, extra /etc/hosts entries, ulimits and extra DNS names on the backend network (networkAliases), and `restart` can be
+# period, a working directory, a host name, a TTY, a platform, extra /etc/hosts entries, ulimits and extra DNS names on the backend network (networkAliases), and `restart` can be
 # on-failure:N. Each value is checked character by character,
 # because it is written into the generated Compose YAML as it is. Keep in step with containerErrors in
 # cli/src/utils/service-manifest.ts. This file has no load() on purpose.
@@ -20,6 +20,8 @@ _SIZE_UNITS = ["b", "k", "kb", "m", "mb", "g", "gb"]
 _PATH_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-"
 _TMPFS_OPTION_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789=,_-"
 _IPC_MODES = ["host", "private", "shareable", "none"]
+_WORKDIR_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.@+/-"
+_HOSTNAME_MAX = 63
 _HOST_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-"
 _ALIAS_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-"
 _IPV6_CHARS = "0123456789abcdefABCDEF:"
@@ -66,6 +68,23 @@ def _tmpfs_entry(value):
     if not path.startswith("/") or not _only(path, _PATH_CHARS) or "/../" in path + "/":
         return False
     return not colon or _only(options, _TMPFS_OPTION_CHARS)
+
+
+def _hostname(value):
+    """A host name such as app or mail.example.com: letters, digits, '-' and '.', starting and ending with a letter or digit."""
+    if not _only(value, _HOST_CHARS) or len(value) > _HOSTNAME_MAX:
+        return False
+    return value[0] not in ".-" and value[-1] not in ".-"
+
+
+def _platform(value):
+    """A Linux platform such as linux/amd64 or linux/arm64/v8."""
+    if type(value) != "string":
+        return False
+    parts = value.split("/")
+    if len(parts) not in [2, 3] or parts[0] != "linux" or not _only(parts[1], "abcdefghijklmnopqrstuvwxyz0123456789_"):
+        return False
+    return len(parts) == 2 or (parts[2].startswith("v") and parts[2][1:].isdigit())
 
 
 def _duration_pair(number, unit):
@@ -365,6 +384,32 @@ def byo_container_options(manifest):
         if ipc not in _IPC_MODES:
             fail("MANIFEST ERROR: 'container.ipc' must be one of {}".format(", ".join(_IPC_MODES)))
         lines.append('    ipc: "{}"'.format(ipc))
+
+    working_dir = container.get('workingDir')
+    if working_dir != None:
+        if not _only(working_dir, _WORKDIR_CHARS) or not working_dir.startswith("/"):
+            fail("MANIFEST ERROR: 'container.workingDir' must be an absolute path in the container such as /usr/src/app")
+        lines.append('    working_dir: "{}"'.format(working_dir))
+
+    hostname = container.get('hostname')
+    if hostname != None:
+        if not _hostname(hostname):
+            fail("MANIFEST ERROR: 'container.hostname' must be a host name such as mail.example.com, at most 63 characters")
+        if manifest.get('sidecarOf'):
+            fail("MANIFEST ERROR: 'container.hostname' does not apply to a sidecar (sidecarOf), which shares another container's network")
+        lines.append('    hostname: "{}"'.format(hostname))
+
+    tty = container.get('tty')
+    if tty != None:
+        if type(tty) != "bool":
+            fail("MANIFEST ERROR: 'container.tty' must be true or false")
+        lines.append("    tty: {}".format("true" if tty else "false"))
+
+    platform = container.get('platform')
+    if platform != None:
+        if not _platform(platform):
+            fail("MANIFEST ERROR: 'container.platform' must be a Linux platform such as linux/amd64 or linux/arm64/v8")
+        lines.append('    platform: "{}"'.format(platform))
 
     stop_grace_period = container.get('stopGracePeriod')
     if stop_grace_period != None:

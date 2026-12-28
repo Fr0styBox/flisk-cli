@@ -35,6 +35,10 @@ export interface ContainerConfig {
   cpus?: string | number;
   memory?: string;
   ipc?: string;
+  workingDir?: string;
+  hostname?: string;
+  tty?: boolean;
+  platform?: string;
   stopGracePeriod?: string;
   extraHosts?: string[];
   ulimits?: Record<string, number | { soft: number; hard: number }>;

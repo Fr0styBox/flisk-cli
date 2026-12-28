@@ -272,6 +272,10 @@ export function dockerRunArgs(
   if (container.readOnly === true) args.push("--read-only");
   if (typeof container.user === "string") args.push("--user", container.user);
   if (typeof container.shmSize === "string") args.push("--shm-size", container.shmSize);
+  if (typeof container.workingDir === "string") args.push("--workdir", container.workingDir);
+  if (typeof container.hostname === "string") args.push("--hostname", container.hostname);
+  if (container.tty === true) args.push("--tty");
+  if (typeof container.platform === "string") args.push("--platform", container.platform);
   const rawEntrypoint = stringList(container.entrypoint);
   const entrypoint = rawEntrypoint?.map((word) =>
     expandContainerWord(word, options.envVars, options.onMissing),

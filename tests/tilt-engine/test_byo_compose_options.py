@@ -43,6 +43,7 @@ db = {
     'restart': 'on-failure:5', 'exposeViaProxy': False,
     'container': {
         'stopGracePeriod': '1m30s',
+        'workingDir': '/usr/src/app', 'hostname': 'db.example.com', 'tty': True, 'platform': 'linux/amd64',
         'extraHosts': ['host.docker.internal:host-gateway', 'legacy:10.0.0.5', 'v6:fd00::1'],
         'ulimits': {'nofile': {'soft': 65536, 'hard': 65536}, 'nproc': 65535, 'memlock': {'soft': -1, 'hard': -1}},
     },
@@ -167,6 +168,17 @@ def test_stop_grace_period_extra_hosts_and_ulimits(result):
 
 
 @TILT_REQUIRED
+def test_working_dir_host_name_tty_and_platform(result):
+    entry = result["db"]
+
+    assert '    working_dir: "/usr/src/app"\n' in entry
+    assert '    hostname: "db.example.com"\n' in entry
+    assert "    tty: true\n" in entry
+    assert '    platform: "linux/amd64"\n' in entry
+    assert "working_dir" not in result["plain"] and "platform" not in result["plain"]
+
+
+@TILT_REQUIRED
 def test_network_aliases_use_the_map_form_on_the_backend_network(result):
     entry = result["worker"]
 
@@ -242,6 +254,14 @@ def fails(tmp_path: Path, manifest_extra: str, message: str) -> None:
         ("'restart': 'on-failure:5\\nprivileged: true'", "'restart' must be one of"),
         ("'restart': 'sometimes'", "'restart' must be one of"),
         ("'container': {'stopGracePeriod': '30'}", "'container.stopGracePeriod'"),
+        ("'container': {'workingDir': 'app'}", "'container.workingDir'"),
+        ("'container': {'workingDir': '/a\\nprivileged: true'}", "'container.workingDir'"),
+        ("'container': {'hostname': '-a'}", "'container.hostname'"),
+        ("'container': {'hostname': 'a\\nprivileged: true'}", "'container.hostname'"),
+        ("'sidecarOf': 'app', 'container': {'hostname': 'a'}", "'container.hostname' does not apply to a sidecar"),
+        ("'container': {'tty': 'yes'}", "'container.tty'"),
+        ("'container': {'platform': 'windows/amd64'}", "'container.platform'"),
+        ("'container': {'platform': 'linux/amd64\\nprivileged: true'}", "'container.platform'"),
         ("'container': {'stopGracePeriod': '30s\\nprivileged: true'}", "'container.stopGracePeriod'"),
         ("'container': {'stopGracePeriod': '1.s'}", "'container.stopGracePeriod'"),
         ("'container': {'stopGracePeriod': 30}", "'container.stopGracePeriod'"),

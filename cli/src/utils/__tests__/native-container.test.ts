@@ -110,6 +110,30 @@ describe("containers in a local-process run", () => {
     ]);
   });
 
+  it("passes the working directory, host name, TTY and platform to docker run", () => {
+    const resource = makeResource("mail", "bring-your-own", {
+      image: "example/mail:1",
+      container: {
+        workingDir: "/srv",
+        hostname: "mail.example.com",
+        tty: true,
+        platform: "linux/amd64",
+      },
+    });
+    const { args, errors } = dockerRunArgs(resource, options);
+    expect(errors).toEqual([]);
+    const image = args.indexOf("example/mail:1");
+    expect(args.slice(image - 7, image)).toEqual([
+      "--workdir",
+      "/srv",
+      "--hostname",
+      "mail.example.com",
+      "--tty",
+      "--platform",
+      "linux/amd64",
+    ]);
+  });
+
   it("labels named volumes Docker creates, quoting a root with a comma", () => {
     const resource = makeResource("db", "bring-your-own", {
       image: "postgres",

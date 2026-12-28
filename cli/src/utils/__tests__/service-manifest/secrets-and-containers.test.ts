@@ -313,6 +313,37 @@ describe("containerErrors", () => {
     expect(errors[0]).toContain(message);
   });
 
+  it("accepts a working directory, a host name, a TTY and a platform", () => {
+    const container = {
+      workingDir: "/usr/src/app",
+      hostname: "mail.example.com",
+      tty: true,
+      platform: "linux/arm64/v8",
+    };
+    expect(containerErrors(byo(container), file)).toEqual([]);
+  });
+
+  it.each([
+    [{ workingDir: "app" }, "container.workingDir: expected an absolute path"],
+    [{ workingDir: '/a"\nprivileged: true' }, "container.workingDir: expected"],
+    [{ hostname: "-a" }, "container.hostname: expected a host name"],
+    [{ hostname: "a".repeat(64) }, "container.hostname: expected"],
+    [{ hostname: "a\nprivileged: true" }, "container.hostname: expected"],
+    [{ tty: "yes" }, "container.tty: expected true or false"],
+    [{ platform: "windows/amd64" }, "container.platform: expected a Linux platform"],
+    [{ platform: "linux/amd64\nprivileged: true" }, "container.platform: expected"],
+  ])("refuses the process option %j", (container, message) => {
+    const errors = containerErrors(byo(container), file);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(message);
+  });
+
+  it("refuses a host name on a sidecar", () => {
+    const errors = containerErrors({ ...byo({ hostname: "a" }), sidecarOf: "app" }, file);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("does not apply to a sidecar");
+  });
+
   it("is part of validateServiceManifest", () => {
     const result = validateServiceManifest(
       {
