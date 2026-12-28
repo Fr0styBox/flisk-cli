@@ -116,8 +116,12 @@ const removal = {
   run(sc, lab) {
     const { dir } = lab.enigmaProject(sc.seed, sc.count);
     const listed = envelope(runFlisk(dir, ["resources", "--json"]))?.data?.resources ?? [];
-    const target = listed.find((r) => r.name === sc.remove);
+    // A plan name is its position plus the drawn piece (`e02-koa`), and a new language or framework changes what a seed draws. So a
+    // saved finding removes the resource at that position, whatever it is called today.
+    const position = sc.remove.slice(0, sc.remove.indexOf("-") + 1);
+    const target = listed.find((r) => r.name.startsWith(position));
     if (!target) return { expected: `${sc.remove} is listed before removal`, actual: "not listed", surfaces: ["resources"] };
+    const removed = target.name;
     // `resources --json` reports the folder relative to the project (older builds: the absolute service.json path).
     const folder = path.resolve(dir, target.path);
     rmSync(folder.endsWith("service.json") ? path.dirname(folder) : folder, { recursive: true, force: true });
@@ -127,12 +131,12 @@ const removal = {
     const status = runFlisk(dir, ["status", "--json"]);
     const up = runFlisk(dir, ["up", "--dry-run", "--json"]);
     const verify = envelope(runFlisk(dir, ["config", "verify", "--json"]))?.data;
-    if (status.stdout.includes(sc.remove)) wrong.push("status still mentions it");
-    if (up.stdout.includes(sc.remove)) wrong.push("up --dry-run still mentions it");
+    if (status.stdout.includes(removed)) wrong.push("status still mentions it");
+    if (up.stdout.includes(removed)) wrong.push("up --dry-run still mentions it");
     if (verify?.valid !== true) wrong.push(`config verify valid=${verify?.valid}: ${short(JSON.stringify(verify?.errors), 160)}`);
-    const files = walk(dir, new Set(["node_modules", ".git", "services", "packages"])).filter((f) => { try { return readFileSync(path.join(dir, f), "utf8").includes(sc.remove); } catch { return false; } });
+    const files = walk(dir, new Set(["node_modules", ".git", "services", "packages"])).filter((f) => { try { return readFileSync(path.join(dir, f), "utf8").includes(removed); } catch { return false; } });
     if (files.length) wrong.push(`still in generated files: ${files.slice(0, 4).join(", ")}`);
-    return wrong.length ? { expected: `no reference to ${sc.remove} anywhere after removal + regenerate`, actual: wrong.join("; "), surfaces: ["status", "up --dry-run", "config verify", "generated files"] } : null;
+    return wrong.length ? { expected: `no reference to ${removed} anywhere after removal + regenerate`, actual: wrong.join("; "), surfaces: ["status", "up --dry-run", "config verify", "generated files"] } : null;
   },
   shrink: () => [],
 };
