@@ -51,6 +51,18 @@ local('cat > "' + ${JSON.stringify(out)} + '"', quiet = True, stdin = str(encode
     }
   });
 
+  it("treats a java worker as provider-owned, and no worker of another language", () => {
+    const result = evaluateStarlark(languageDockerfile, {
+      args: `load(${JSON.stringify(languageDockerfile)}, 'is_provider_owned_language')
+if not is_provider_owned_language({'appType': 'worker', 'language': 'java'}): fail('a java worker builds from the Java image')
+if is_provider_owned_language({'appType': 'worker', 'language': 'go'}): fail('go has no worker')
+if is_provider_owned_language({'appType': 'worker'}): fail('a worker without a language is Bun')
+if is_provider_owned_language({'appType': 'agent', 'language': 'java'}): fail('java has no agent yet')
+`,
+    });
+    expect(result.status, result.stderr).toBe(0);
+  });
+
   it("rebuilds the image for compiled languages, and for Go and Java only without dev.liveReload", () => {
     const behaviour = Object.fromEntries(
       Object.entries(engine).map(([id, l]) => [id, [l.rebuilds, l.rebuildsWithLiveReload]]),

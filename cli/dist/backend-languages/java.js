@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Flisk Landscape contributors
 // SPDX-License-Identifier: MIT
 import { LOCAL_FRONTEND_CORS_REASON, LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH, } from "../utils/generated-cors.js";
+import { createJavaWorkerFiles, JAVA_WORKER_DEV_COMMAND } from "./java-worker.js";
 /** The long-term-support line: Quarkus 4.0 is newer, but each of its minor releases is supported for weeks, not a year. */
 export const QUARKUS_VERSION = "3.40.2";
 /** The Java release both the scaffold and the engine's `eclipse-temurin` images use. */
@@ -23,6 +24,10 @@ export const javaBackendProvider = {
     watch: ["src/**/*", "pom.xml"],
     gitignore: ["target/"],
     installHint: "mvn compile   # optional: Docker builds the JAR for you",
+    worker: {
+        devCommand: JAVA_WORKER_DEV_COMMAND,
+        createFiles: (name) => createJavaWorkerFiles(name, JAVA_RELEASE),
+    },
     createFiles(name) {
         return [
             {

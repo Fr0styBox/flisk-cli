@@ -1092,7 +1092,8 @@ export const COMMAND_SPECS: readonly CommandSpec[] = [
       },
       {
         flags: "--language <id>",
-        description: "Backend language: bun (default), python, go, rust, node, rattle, java",
+        description:
+          "Backend language: bun (default), python, go, rust, node, rattle, java (java also for --type worker)",
       },
       {
         flags: "-s, --stack <stack>",

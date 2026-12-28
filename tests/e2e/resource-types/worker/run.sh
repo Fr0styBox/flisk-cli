@@ -5,6 +5,7 @@
 #
 #   tests/e2e/resource-types/worker/run.sh all              every case in order, then cleanup
 #   tests/e2e/resource-types/worker/run.sh W1 W2 W6         single cases
+#   LANGUAGE=java tests/e2e/resource-types/worker/run.sh all   the Java worker instead of the Bun one
 set -euo pipefail
 
 SUITE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,7 +22,7 @@ RESOURCES=("$RES")
 
 W1() { # scaffold the worker in a project
   log "W1 scaffold a worker"
-  common_scaffold worker "$RES" --stack "$STACK" --yes
+  common_scaffold worker "$RES" ${LANGUAGE:+--language "$LANGUAGE"} --stack "$STACK" --yes
 }
 
 W2() { # flisk up, then the worker is listed as a worker in flisk status

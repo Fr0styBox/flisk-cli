@@ -1,0 +1,1 @@
+- `flisk resource <name> --type worker --language java` writes a background worker in Java 21, with a demo job and a test. It runs under `flisk up` like the Bun worker, and `dev.liveReload: true` rebuilds and restarts it when you save.

@@ -4,6 +4,7 @@ import {
   LOCAL_FRONTEND_CORS_REASON,
   LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH,
 } from "../utils/generated-cors.js";
+import { createJavaWorkerFiles, JAVA_WORKER_DEV_COMMAND } from "./java-worker.js";
 import type { BackendLanguageProvider } from "./types.js";
 
 /** The long-term-support line: Quarkus 4.0 is newer, but each of its minor releases is supported for weeks, not a year. */
@@ -32,6 +33,10 @@ export const javaBackendProvider: BackendLanguageProvider = {
   watch: ["src/**/*", "pom.xml"],
   gitignore: ["target/"],
   installHint: "mvn compile   # optional: Docker builds the JAR for you",
+  worker: {
+    devCommand: JAVA_WORKER_DEV_COMMAND,
+    createFiles: (name) => createJavaWorkerFiles(name, JAVA_RELEASE),
+  },
   createFiles(name) {
     return [
       {

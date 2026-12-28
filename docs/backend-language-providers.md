@@ -276,6 +276,13 @@ frontend CORS rule), `application.properties` and a JUnit test. `service.json` r
 It builds the same `target/app.jar`, so the image, the package cache and the rebuild on change are the ones described above. With `--local` it runs
 `mvn spring-boot:run`, which does not pick up an edit by itself: run `flisk restart api` after one. An existing service keeps its framework: running the command again with the other one is refused, so pick a new name.
 
+### A worker in Java
+
+`flisk resource jobs --type worker --language java --stack shop` writes a background worker: `pom.xml`, `Worker.java` (a polling loop with one demo
+job to replace with your queue) and a JUnit test. A worker serves no HTTP, so it uses neither Quarkus nor Spring Boot, as the Bun worker uses no web
+framework. It builds the same `target/app.jar` as a Java backend, so the image, `flisk restart` and `dev.liveReload` work the same way. With `--local` it runs
+`mvn compile exec:java`. Agents and MCP servers are not available in Java yet.
+
 ## Node.js
 
 `flisk resource api --type backend --language node --stack shop` scaffolds `package.json`, `src/index.js` (standard-library `node:http`, `GET /health`, reads `PORT`, listens on `0.0.0.0`), and `tests/health.test.js` (`node:test`). The engine generates a `node:22-slim` multi-stage Dockerfile (`base`, `test`, `production`). Tilt live-update syncs `src/` changes into the running container where `node --watch` reloads the process without rebuilding the image; `package.json` edits trigger a container rebuild.

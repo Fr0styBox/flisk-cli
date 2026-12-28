@@ -325,6 +325,32 @@ describe("flisk resource --language", () => {
     expect(create("other-api", "--language", "go", "--framework", "spring-boot").status).toBe(1);
   }, 30000);
 
+  it("scaffolds a Java worker with no HTTP server, and refuses a worker in a language without one", () => {
+    const create = (name: string, language: string) =>
+      flisk(
+        ["resource", name, "--type", "worker", "--language", language, "--stack", "shop"],
+        projectRoot,
+      );
+    const created = create("jobs", "Java");
+    expect(created.status, created.stderr).toBe(0);
+    expect(service("jobs")).toMatchObject({
+      appType: "worker",
+      language: "java",
+      dev: { command: "mvn compile exec:java" },
+    });
+    expect(service("jobs")).not.toHaveProperty("build");
+    expect(service("jobs")).not.toHaveProperty("healthCheckPath");
+    expect(listFiles(dir("jobs"))).toEqual([
+      ".gitignore",
+      "pom.xml",
+      "service.json",
+      "src/main/java/app/Worker.java",
+      "src/test/java/app/WorkerTest.java",
+    ]);
+    expect(serviceGitignore("jobs")).toContain("target/");
+    expect(create("go-jobs", "go").status).toBe(1);
+  }, 30000);
+
   it("scaffolds Node with node:http, node:test, and no Dockerfile of its own", () => {
     const root = scaffoldBackend("node", "node-api");
     // The generated Dockerfile copies package*.json into an empty directory and runs `npm ci`, which fails without a
