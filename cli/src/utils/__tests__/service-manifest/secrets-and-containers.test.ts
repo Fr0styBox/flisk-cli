@@ -344,6 +344,12 @@ describe("containerErrors", () => {
     expect(errors[0]).toContain("does not apply to a sidecar");
   });
 
+  it("refuses a host name shared by replicas", () => {
+    const errors = containerErrors({ ...byo({ hostname: "a" }), replicas: 2 }, file);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("does not apply with replicas");
+  });
+
   it("is part of validateServiceManifest", () => {
     const result = validateServiceManifest(
       {

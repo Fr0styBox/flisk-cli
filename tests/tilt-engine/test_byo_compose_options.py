@@ -259,6 +259,7 @@ def fails(tmp_path: Path, manifest_extra: str, message: str) -> None:
         ("'container': {'hostname': '-a'}", "'container.hostname'"),
         ("'container': {'hostname': 'a\\nprivileged: true'}", "'container.hostname'"),
         ("'sidecarOf': 'app', 'container': {'hostname': 'a'}", "'container.hostname' does not apply to a sidecar"),
+        ("'replicas': 2, 'container': {'hostname': 'a'}", "'container.hostname' does not apply with replicas"),
         ("'container': {'tty': 'yes'}", "'container.tty'"),
         ("'container': {'platform': 'windows/amd64'}", "'container.platform'"),
         ("'container': {'platform': 'linux/amd64\\nprivileged: true'}", "'container.platform'"),

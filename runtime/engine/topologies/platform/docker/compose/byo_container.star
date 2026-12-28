@@ -397,6 +397,9 @@ def byo_container_options(manifest):
             fail("MANIFEST ERROR: 'container.hostname' must be a host name such as mail.example.com, at most 63 characters")
         if manifest.get('sidecarOf'):
             fail("MANIFEST ERROR: 'container.hostname' does not apply to a sidecar (sidecarOf), which shares another container's network")
+        replicas = manifest.get('replicas')
+        if type(replicas) == "int" and replicas > 1:
+            fail("MANIFEST ERROR: 'container.hostname' does not apply with replicas, which would all take the same name")
         lines.append('    hostname: "{}"'.format(hostname))
 
     tty = container.get('tty')
