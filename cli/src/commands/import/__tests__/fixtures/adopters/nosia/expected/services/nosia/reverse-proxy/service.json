@@ -4,9 +4,9 @@
   "appName": "reverse-proxy",
   "appType": "bring-your-own",
   "stack": "nosia",
-  "port": 4001,
+  "port": 80,
+  "healthCheckPath": "/",
   "image": "caddy:latest",
-  "exposeViaProxy": false,
   "dependsOn": [
     {
       "name": "web",

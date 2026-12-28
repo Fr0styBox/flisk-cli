@@ -4,7 +4,7 @@
   "appName": "solidq",
   "appType": "bring-your-own",
   "stack": "nosia",
-  "port": 4002,
+  "port": 4001,
   "image": "dilolabs/nosia:latest",
   "exposeViaProxy": false,
   "dependsOn": [
@@ -21,8 +21,10 @@
     "AI_BASE_URL": "${AI_BASE_URL}",
     "DATABASE_URL": "${DATABASE_URL}",
     "EMBEDDING_DIMENSIONS": "${EMBEDDING_DIMENSIONS}",
-    "EMBEDDING_MODEL": "${EMBEDDING_MODEL}",
-    "SECRET_KEY_BASE": "${SECRET_KEY_BASE}"
+    "EMBEDDING_MODEL": "${EMBEDDING_MODEL}"
+  },
+  "secrets": {
+    "required": ["SECRET_KEY_BASE"]
   },
   "restart": "on-failure:5",
   "container": {

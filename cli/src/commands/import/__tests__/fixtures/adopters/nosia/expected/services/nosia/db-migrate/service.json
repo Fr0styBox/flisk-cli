@@ -15,8 +15,10 @@
   ],
   "env": {
     "DATABASE_URL": "${DATABASE_URL}",
-    "EMBEDDING_DIMENSIONS": "${EMBEDDING_DIMENSIONS}",
-    "SECRET_KEY_BASE": "${SECRET_KEY_BASE}"
+    "EMBEDDING_DIMENSIONS": "${EMBEDDING_DIMENSIONS}"
+  },
+  "secrets": {
+    "required": ["SECRET_KEY_BASE"]
   },
   "restart": "no",
   "container": {

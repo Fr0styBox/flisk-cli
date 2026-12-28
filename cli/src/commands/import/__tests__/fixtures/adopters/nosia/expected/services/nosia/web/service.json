@@ -24,12 +24,13 @@
     }
   ],
   "env": {
-    "AI_API_KEY": "${AI_API_KEY}",
     "AI_BASE_URL": "${AI_BASE_URL}",
     "DATABASE_URL": "${DATABASE_URL}",
     "EMBEDDING_MODEL": "${EMBEDDING_MODEL}",
-    "LLM_MODEL": "${LLM_MODEL}",
-    "SECRET_KEY_BASE": "${SECRET_KEY_BASE}"
+    "LLM_MODEL": "${LLM_MODEL}"
+  },
+  "secrets": {
+    "required": ["AI_API_KEY", "SECRET_KEY_BASE"]
   },
   "restart": "on-failure:5",
   "models": [
