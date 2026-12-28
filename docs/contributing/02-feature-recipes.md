@@ -21,6 +21,8 @@ For frontend frameworks, follow the dedicated [frontend provider guide](../front
 | An API framework on Bun, such as Express | [Backend frameworks on the Bun runtime](../backend-language-providers.md#backend-frameworks-on-the-bun-runtime) |
 | A web page framework, such as Vue | [Frontend framework providers](../frontend-framework-providers.md#add-a-provider) |
 
+The last step is the same for all three, and for a new tool or resource type: open a ["Find 10 bugs" issue](bug-hunt-issue.md) for it.
+
 ## Add a database or infrastructure tool
 
 First decide what you are adding:
@@ -37,6 +39,7 @@ Use the existing code as a map:
 5. Add checks for the behavior you changed. CLI and Starlark generator tests live under `cli/src/commands/__tests__/`; the Python engine tests are under `tests/tilt-engine/`.
 6. Update the user-facing feature or CLI docs, such as `docs/FEATURES.md` or `cli/README.md`.
 7. **E2E:** a new tool or database changes what a stack boots. Add a case that boots it and checks its health and its wiring. See [Write an e2e test](05-write-e2e.md).
+8. Once it is merged, open its ["Find 10 bugs" issue](bug-hunt-issue.md). The addition is not finished without it.
 
 Do not assume a new tool needs every file above. Follow the current implementation that is closest to your feature and keep shared service behavior working.
 

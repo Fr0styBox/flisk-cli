@@ -144,7 +144,7 @@ export function buildCreatePlan(answers: CreateAnswers): CreateStep[] {
         ? framework
           ? ["--framework", framework]
           : []
-        : ["--language", language];
+        : ["--language", language, ...(framework ? ["--framework", framework] : [])];
     steps.push({
       label: `Adding the ${framework ?? language} API`,
       args: [

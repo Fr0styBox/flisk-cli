@@ -313,7 +313,10 @@ describe("collectAnswers with a terminal", () => {
     // One row per combination; the first row is the registry's default stack.
     const expected = backends.flatMap((language) =>
       language.frameworks.length === 0
-        ? [`${language.id}`]
+        ? [
+            language.id,
+            ...language.extraFrameworks.map((framework) => `${language.id}/${framework.id}`),
+          ]
         : language.frameworks.map((framework) => `${language.id}/${framework.id}`),
     );
     expect(rows.map((row) => row.value)).toEqual(expected);

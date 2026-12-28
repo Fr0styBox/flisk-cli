@@ -16,7 +16,11 @@ import {
 } from "../backend-frameworks/registry.js";
 import { bunBackendProvider } from "../backend-languages/bun.js";
 import { nodeBackendProvider } from "../backend-languages/node.js";
-import { BACKEND_LANGUAGES, DEFAULT_BACKEND_LANGUAGE } from "../backend-languages/registry.js";
+import {
+  BACKEND_LANGUAGES,
+  DEFAULT_BACKEND_LANGUAGE,
+  LANGUAGE_FRAMEWORKS,
+} from "../backend-languages/registry.js";
 import {
   DEFAULT_FRONTEND_FRAMEWORK,
   FRONTEND_FRAMEWORKS,
@@ -56,6 +60,8 @@ export function frontendCatalog(): CatalogOption[] {
 export interface LanguageOption extends CatalogOption {
   /** The backend frameworks this language can be combined with; empty when the language owns its runtime. */
   frameworks: CatalogOption[];
+  /** The frameworks it offers beside its default one (`spring-boot` for Java, whose default is Quarkus). */
+  extraFrameworks: CatalogOption[];
   /** The frameworks this language is usually served with, for a `--backend` hint (`fastapi` for Python). */
   serverFrameworks: string[];
 }
@@ -75,6 +81,9 @@ export function backendCatalog(): LanguageOption[] {
         .map((entry) => ({ id: entry.id, title: entry.label, hint: "", local: true })),
       DEFAULT_BACKEND_FRAMEWORK,
     ),
+    extraFrameworks: Object.entries(LANGUAGE_FRAMEWORKS)
+      .filter(([, provider]) => provider.id === language.id)
+      .map(([id, provider]) => ({ id, title: provider.label, hint: "", local: true })),
     serverFrameworks: language.serverFrameworks ?? [],
   }));
   return defaultFirst(options, DEFAULT_BACKEND_LANGUAGE);

@@ -11,6 +11,8 @@ export declare function frontendCatalog(): CatalogOption[];
 export interface LanguageOption extends CatalogOption {
     /** The backend frameworks this language can be combined with; empty when the language owns its runtime. */
     frameworks: CatalogOption[];
+    /** The frameworks it offers beside its default one (`spring-boot` for Java, whose default is Quarkus). */
+    extraFrameworks: CatalogOption[];
     /** The frameworks this language is usually served with, for a `--backend` hint (`fastapi` for Python). */
     serverFrameworks: string[];
 }

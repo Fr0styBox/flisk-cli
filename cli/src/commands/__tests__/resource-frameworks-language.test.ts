@@ -95,7 +95,7 @@ describe("--frameworks with --language", () => {
     const result = await runFrameworkListing(["--type", "backend", "--frameworks"]);
 
     const listed = rows(result.stdout);
-    expect(listed).toHaveLength(9);
-    expect(listed.slice(-2).map((row) => row[0])).toEqual(["fastapi", "quarkus"]);
+    expect(listed).toHaveLength(10);
+    expect(listed.slice(-3).map((row) => row[0])).toEqual(["fastapi", "quarkus", "spring-boot"]);
   });
 });

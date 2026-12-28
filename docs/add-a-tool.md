@@ -37,7 +37,7 @@ Tools that add a resource need a Flisk project: outside one, `flisk tool add rea
 | Backend | `nodejs` | adds a resource | `flisk resource server --type backend --language node` |
 | Backend | `fastapi` | adds a resource | `flisk resource server --type backend --language python` (Python 3.12 + FastAPI) |
 | Backend | `quarkus` (also `java`) | adds a resource | `flisk resource server --type backend --language java` (Java 21 + Quarkus) |
-| Backend | `spring-boot` | manual steps | A Spring Initializr app in your own Dockerfile, run as a `bring-your-own` resource with `/actuator/health` |
+| Backend | `spring-boot` (also `spring`) | adds a resource | `flisk resource server --type backend --framework spring-boot` (Java 21 + Spring Boot) |
 | Data | `postgresql` | adds a resource | The project's shared Postgres: `flisk resource db --type database` |
 | Data | `mysql` | adds a resource | `flisk resource mysql --type database --framework mysql` |
 | Data | `mongodb` | adds a resource | `flisk resource mongo --type database --framework mongodb` |
@@ -93,4 +93,4 @@ Flisk is a local development loop: `flisk up` starts every service on your lapto
 
 ## For coding agents
 
-The `flisk-tool-add` skill tells an agent to use `flisk tool add` whenever the user names a tool, to stop on a rejected tool instead of working around it, and to show manual steps rather than writing Dockerfiles for licensed products. The catalog lives in [`cli/src/utils/tool-catalog.ts`](../cli/src/utils/tool-catalog.ts); a new tool is one entry there and a row in the table above.
+The `flisk-tool-add` skill tells an agent to use `flisk tool add` whenever the user names a tool, to stop on a rejected tool instead of working around it, and to show manual steps rather than writing Dockerfiles for licensed products. The catalog lives in [`cli/src/utils/tool-catalog.ts`](../cli/src/utils/tool-catalog.ts); a new tool is one entry there and a row in the table above, and then its ["Find 10 bugs" issue](contributing/bug-hunt-issue.md).

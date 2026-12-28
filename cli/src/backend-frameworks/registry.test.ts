@@ -95,10 +95,10 @@ describe("getBackendFramework", () => {
     expect(error).toBeInstanceOf(FliskError);
     const fliskError = error as FliskError;
     expect(fliskError.message).toBe(
-      'Unknown backend framework "django". Supported frameworks: hono, express, elysia, fastify, h3, koa, nestjs, fastapi, quarkus.',
+      'Unknown backend framework "django". Supported frameworks: hono, express, elysia, fastify, h3, koa, nestjs, fastapi, quarkus, spring-boot.',
     );
     expect(fliskError.suggestions).toEqual([
-      "Use one of: hono, express, elysia, fastify, h3, koa, nestjs, fastapi, quarkus",
+      "Use one of: hono, express, elysia, fastify, h3, koa, nestjs, fastapi, quarkus, spring-boot",
       "Omit --framework to use hono",
     ]);
   });
@@ -110,7 +110,7 @@ describe("getBackendFramework", () => {
     } catch (caught) {
       expect((caught as FliskError).suggestions).toEqual([
         'Did you mean "express"?',
-        "Use one of: hono, express, elysia, fastify, h3, koa, nestjs, fastapi, quarkus",
+        "Use one of: hono, express, elysia, fastify, h3, koa, nestjs, fastapi, quarkus, spring-boot",
         "Omit --framework to use hono",
       ]);
     }

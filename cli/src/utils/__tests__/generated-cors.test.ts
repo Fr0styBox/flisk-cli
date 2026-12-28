@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import { BACKEND_FRAMEWORKS } from "../../backend-frameworks/registry.js";
-import { BACKEND_LANGUAGES } from "../../backend-languages/registry.js";
+import { BACKEND_LANGUAGES, LANGUAGE_FRAMEWORKS } from "../../backend-languages/registry.js";
 import {
   LOCAL_FRONTEND_ORIGIN_PATTERN,
   LOCAL_FRONTEND_ORIGIN_PATTERN_NO_BACKSLASH,
@@ -51,7 +51,13 @@ function scaffoldedSources(): Array<[string, string]> {
       provider.id,
       (provider.createFiles?.("shop-api") ?? []).map((file) => file.content).join("\n"),
     ]);
-  return [...frameworks, ...languages];
+  const languageFrameworks = Object.entries(LANGUAGE_FRAMEWORKS).map(
+    ([id, provider]): [string, string] => [
+      id,
+      (provider.createFiles?.("shop-api") ?? []).map((file) => file.content).join("\n"),
+    ],
+  );
+  return [...frameworks, ...languages, ...languageFrameworks];
 }
 
 describe("scaffolded backends", () => {

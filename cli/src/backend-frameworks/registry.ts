@@ -3,7 +3,11 @@
 
 import { resolveAgentRuntime } from "../agent-runtimes/registry.js";
 import { getBackendIndexTemplate } from "../backend-languages/bun.js";
-import { BACKEND_LANGUAGES, getBackendLanguage } from "../backend-languages/registry.js";
+import {
+  BACKEND_LANGUAGES,
+  findLanguageFramework,
+  getBackendLanguage,
+} from "../backend-languages/registry.js";
 import { getBackendTestTemplate } from "../generator/resource-templates.js";
 import { FliskError } from "../utils/errors.js";
 import { suggestClosest } from "../utils/suggestions.js";
@@ -44,10 +48,12 @@ export const BACKEND_FRAMEWORKS: Record<string, BackendFrameworkProvider> = {
  * is an alias for `--language python` in `flisk create --backend` and `flisk resource --framework`
  * (#548). Only names the scaffold actually is belong here: `flask`, `gin` and `actix` are hints in
  * a language's `serverFrameworks`, and aliasing them would silently scaffold a different framework.
+ * A language's extra frameworks (`LANGUAGE_FRAMEWORKS`) are listed too: they pick the language and bring their own scaffold.
  */
 export const BACKEND_FRAMEWORK_LANGUAGE_ALIASES: Record<string, string> = {
   fastapi: "python",
   quarkus: "java",
+  "spring-boot": "java",
 };
 
 /** The language a framework alias names, or undefined when the id is not an alias. */
@@ -57,6 +63,15 @@ export function backendFrameworkAliasLanguage(frameworkId?: string): string | un
   return Object.hasOwn(BACKEND_FRAMEWORK_LANGUAGE_ALIASES, id)
     ? BACKEND_FRAMEWORK_LANGUAGE_ALIASES[id]
     : undefined;
+}
+
+/** The framework a language's own scaffold is known by (`quarkus` for Java), or undefined when it has no such name. */
+export function defaultLanguageFramework(languageId: string): string | undefined {
+  return Object.keys(BACKEND_FRAMEWORK_LANGUAGE_ALIASES).find(
+    (id) =>
+      BACKEND_FRAMEWORK_LANGUAGE_ALIASES[id] === languageId &&
+      findLanguageFramework(id) === undefined,
+  );
 }
 
 export interface BackendFrameworkInventoryEntry {
@@ -141,7 +156,8 @@ export function listBackendFrameworkAliases(languageId?: string): BackendFramewo
       : `flisk resource <name> --type backend${languageFlag}`;
     return {
       id,
-      label: BACKEND_LANGUAGES[language]?.label ?? language,
+      label:
+        (findLanguageFramework(id)?.provider ?? BACKEND_LANGUAGES[language])?.label ?? language,
       languages: [language],
       compatible,
       command,

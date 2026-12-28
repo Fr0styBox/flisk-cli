@@ -58,8 +58,9 @@ const BACKEND_LABELS = {
   nestjs: "NestJS",
   koa: "Koa",
   h3: "h3",
+  "spring-boot": "Spring Boot",
 };
-const BACKEND_ORDER = ["hono", "express", "elysia", "fastify", "nestjs", "koa", "h3"];
+const BACKEND_ORDER = ["hono", "express", "elysia", "fastify", "nestjs", "koa", "h3", "spring-boot"];
 const NON_JS_LANGUAGE_FRAMEWORKS = {
   python: "FastAPI",
   rust: "axum",
@@ -271,7 +272,10 @@ function collectRawFromSource(root = ROOT) {
   return {
     languageIds: extractTsObjectKeys(langSrc, "BACKEND_LANGUAGES", "backend-languages/registry.ts"),
     frontendIds: extractTsObjectKeys(frontendSrc, "FRONTEND_FRAMEWORKS", "frontend-frameworks/registry.ts"),
-    backendIds: extractTsObjectKeys(backendSrc, "BACKEND_FRAMEWORKS", "backend-frameworks/registry.ts"),
+    backendIds: [
+      ...extractTsObjectKeys(backendSrc, "BACKEND_FRAMEWORKS", "backend-frameworks/registry.ts"),
+      ...extractTsObjectKeys(langSrc, "LANGUAGE_FRAMEWORKS", "backend-languages/registry.ts"),
+    ],
     resourceTypeIds: [...creatableTypes, ...createTypeRefs, "sdk"],
     databaseIds: [databaseFramework, ...extractTsStringArray(infraSrc, "DATABASE_INFRA_FRAMEWORKS", "infra.ts")],
     queueIds: extractTsStringArray(infraSrc, "QUEUE_FRAMEWORKS", "infra.ts"),

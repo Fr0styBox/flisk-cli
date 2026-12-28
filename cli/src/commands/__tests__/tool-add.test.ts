@@ -288,7 +288,7 @@ describe("flisk tool add", () => {
   it("prints the steps for a tool Flisk cannot generate, and runs nothing", () => {
     const lines = quiet();
     const run = vi.fn();
-    const result = add(["Spring", "Boot"], {}, run);
+    const result = add(["Angular"], {}, run);
     expect(run).not.toHaveBeenCalled();
     expect(result).toMatchObject({ status: "manual" });
     expect(lines.join("\n")).toContain("--type bring-your-own");
@@ -468,7 +468,7 @@ describe("flisk tool add: dogfood fixes", () => {
   });
 
   it("names backends server by default, so the route is not /api/api", () => {
-    for (const id of ["nodejs", "fastapi", "quarkus"]) {
+    for (const id of ["nodejs", "fastapi", "quarkus", "spring-boot"]) {
       const tool = findTool(id);
       expect(tool?.status === "resource" && tool.defaultName).toBe("server");
     }
@@ -513,26 +513,33 @@ describe("flisk tool add: dogfood pass 2 fixes", () => {
     ]);
   });
 
+  it("scaffolds Spring Boot as a Java backend", () => {
+    quiet();
+    const run = vi.fn();
+    add(["spring", "boot", "orders"], {}, run);
+    expect(run.mock.calls[0][0]).toEqual(
+      expect.arrayContaining(["orders", "--type", "backend", "--framework", "spring-boot"]),
+    );
+  });
+
   it("still prints manual steps and built-in notes outside a project", () => {
     quiet();
-    expect(addTool(["spring", "boot"], {}, vi.fn(), () => undefined)).toMatchObject({
+    expect(addTool(["angular"], {}, vi.fn(), () => undefined)).toMatchObject({
       status: "manual",
     });
     expect(addTool(["docker"], {}, vi.fn(), () => undefined)).toMatchObject({ status: "built-in" });
   });
 
   it("puts the given name into a manual tool's steps, or the default", () => {
-    const spring = findTool("spring-boot");
-    if (spring?.status !== "manual") throw new Error("spring-boot should be manual");
-    expect(manualSteps(spring, "orders").join("\n")).toContain("flisk resource orders --type");
-    expect(manualSteps(spring, "orders").join("\n")).not.toContain("{name}");
-    expect(manualSteps(spring).join("\n")).toContain("-d name=server");
+    const angular = findTool("angular");
+    if (angular?.status !== "manual") throw new Error("angular should be manual");
+    expect(manualSteps(angular, "orders").join("\n")).toContain("flisk resource orders --type");
+    expect(manualSteps(angular, "orders").join("\n")).not.toContain("{name}");
+    expect(manualSteps(angular).join("\n")).toContain("cli new web ");
     const lines = quiet();
-    const result = add(["spring", "boot", "orders"], {});
+    const result = add(["angular", "orders"], {});
     expect(lines.join("\n")).toContain("--path orders");
-    expect((result as { steps: string[] }).steps.join("\n")).toContain(
-      "unzip orders.zip -d orders",
-    );
+    expect((result as { steps: string[] }).steps.join("\n")).toContain("cli new orders ");
   });
 
   it("leaves no {name} placeholder in any manual tool, with or without a name", () => {

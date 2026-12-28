@@ -57,7 +57,7 @@ describe("backend framework registry", () => {
   it("normalizes case and rejects unknown ids, including prototype keys", () => {
     expect(getBackendFramework(" Express ").id).toBe("express");
     expect(() => getBackendFramework("sinatra")).toThrow(
-      /Supported frameworks: hono, express, elysia, fastify, h3, koa, nestjs, fastapi, quarkus/,
+      /Supported frameworks: hono, express, elysia, fastify, h3, koa, nestjs, fastapi, quarkus, spring-boot/,
     );
     expect(() => getBackendFramework("__proto__")).toThrow(/Unknown backend framework/);
   });

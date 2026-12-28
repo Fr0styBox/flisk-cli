@@ -5,6 +5,7 @@
  * questions, and how a flag or a pick is checked against the generator registries.
  */
 import { BACKEND_FRAMEWORK_LANGUAGE_ALIASES, backendFrameworkAliasLanguage, } from "../../backend-frameworks/registry.js";
+import { findLanguageFramework } from "../../backend-languages/registry.js";
 import { arrowMultiSelect, arrowSelect, arrowText, } from "../../utils/arrow-prompt.js";
 import { backendCatalog, extraCatalog, frontendCatalog, starterCatalog, } from "../../utils/create-catalog.js";
 import { CREATE_RUNTIMES, isEmptyApp, isValidProjectName, projectNameError, toProjectName, } from "../../utils/create-plan.js";
@@ -126,13 +127,21 @@ function toChoices(options) {
  *
  * The registries bake the language into every label ("Bun + Hono" for the language, "Bun + Express" for the
  * framework), so a row title is exactly the label of what the row is: the default framework keeps the language's
- * label, any other framework keeps its own. A language with no frameworks keeps its label as a bare row.
+ * label, any other framework keeps its own. A language with no frameworks keeps its label as a bare row,
+ * followed by a row for each extra framework it offers (Spring Boot after Java's Quarkus).
  */
 function backendChoices(catalog) {
     const rows = [];
     for (const language of catalog) {
         if (language.frameworks.length === 0) {
             rows.push({ title: language.title, value: language.id, hint: language.hint });
+            for (const framework of language.extraFrameworks) {
+                rows.push({
+                    title: framework.title,
+                    value: `${language.id}/${framework.id}`,
+                    hint: language.hint,
+                });
+            }
             continue;
         }
         for (const [index, framework] of language.frameworks.entries()) {
@@ -184,7 +193,8 @@ function resolveBackend(framework, language) {
             if (lang && lang !== aliasLanguage) {
                 throw new FliskError(`--backend ${framework.trim().toLowerCase()} runs on ${aliasLanguage}, not ${lang}.`, [`Use --language ${aliasLanguage}, or leave --language out.`]);
             }
-            return { language: aliasLanguage };
+            const extra = findLanguageFramework(framework);
+            return { language: aliasLanguage, ...(extra ? { framework: extra.id } : {}) };
         }
         const everyFramework = [
             ...catalog.flatMap((entry) => entry.frameworks.map((option) => option.id)),

@@ -9,10 +9,13 @@ export declare const BACKEND_FRAMEWORKS: Record<string, BackendFrameworkProvider
  * is an alias for `--language python` in `flisk create --backend` and `flisk resource --framework`
  * (#548). Only names the scaffold actually is belong here: `flask`, `gin` and `actix` are hints in
  * a language's `serverFrameworks`, and aliasing them would silently scaffold a different framework.
+ * A language's extra frameworks (`LANGUAGE_FRAMEWORKS`) are listed too: they pick the language and bring their own scaffold.
  */
 export declare const BACKEND_FRAMEWORK_LANGUAGE_ALIASES: Record<string, string>;
 /** The language a framework alias names, or undefined when the id is not an alias. */
 export declare function backendFrameworkAliasLanguage(frameworkId?: string): string | undefined;
+/** The framework a language's own scaffold is known by (`quarkus` for Java), or undefined when it has no such name. */
+export declare function defaultLanguageFramework(languageId: string): string | undefined;
 export interface BackendFrameworkInventoryEntry {
     id: string;
     label: string;

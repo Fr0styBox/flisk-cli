@@ -11,7 +11,7 @@
 import { DEFAULT_BACKEND_FRAMEWORK, listBackendFrameworks, } from "../backend-frameworks/registry.js";
 import { bunBackendProvider } from "../backend-languages/bun.js";
 import { nodeBackendProvider } from "../backend-languages/node.js";
-import { BACKEND_LANGUAGES, DEFAULT_BACKEND_LANGUAGE } from "../backend-languages/registry.js";
+import { BACKEND_LANGUAGES, DEFAULT_BACKEND_LANGUAGE, LANGUAGE_FRAMEWORKS, } from "../backend-languages/registry.js";
 import { DEFAULT_FRONTEND_FRAMEWORK, FRONTEND_FRAMEWORKS, } from "../frontend-frameworks/registry.js";
 import { CREATABLE_RESOURCE_TYPES, DATABASE_FRAMEWORKS, DATABASE_RESOURCE_TYPE, PRESET_RESOURCE_TYPES, } from "../types/index.js";
 import { BRING_YOUR_OWN_TYPE } from "./constants.js";
@@ -41,6 +41,9 @@ export function backendCatalog() {
         frameworks: defaultFirst(frameworks
             .filter((entry) => entry.languages.includes(language.id))
             .map((entry) => ({ id: entry.id, title: entry.label, hint: "", local: true })), DEFAULT_BACKEND_FRAMEWORK),
+        extraFrameworks: Object.entries(LANGUAGE_FRAMEWORKS)
+            .filter(([, provider]) => provider.id === language.id)
+            .map(([id, provider]) => ({ id, title: provider.label, hint: "", local: true })),
         serverFrameworks: language.serverFrameworks ?? [],
     }));
     return defaultFirst(options, DEFAULT_BACKEND_LANGUAGE);

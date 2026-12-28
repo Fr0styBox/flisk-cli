@@ -15,6 +15,7 @@ import type { BackendFrameworkInventoryEntry } from "../backend-frameworks/regis
 import {
   backendFrameworkAliasLanguage,
   DEFAULT_BACKEND_FRAMEWORK,
+  defaultLanguageFramework,
   listBackendFrameworkAliases,
   listBackendFrameworks,
   resolveBackendFramework,
@@ -23,7 +24,11 @@ import {
   getBackendIndexTemplate,
   getDrizzleBackendIndexTemplate,
 } from "../backend-languages/bun.js";
-import { DEFAULT_BACKEND_LANGUAGE, resolveBackendLanguage } from "../backend-languages/registry.js";
+import {
+  DEFAULT_BACKEND_LANGUAGE,
+  findLanguageFramework,
+  resolveBackendLanguage,
+} from "../backend-languages/registry.js";
 import {
   DEFAULT_FRONTEND_FRAMEWORK,
   FRONTEND_FRAMEWORKS,
@@ -692,11 +697,13 @@ export function createServiceJson(
   const effectiveFrameworkId = aliasLanguage ? undefined : frameworkId;
   const effectiveLanguageId = aliasLanguage ?? languageId;
   const framework = resolveFrontendFramework(type, effectiveFrameworkId);
+  // A language's extra framework (`spring-boot`) brings its own scaffold, so unlike an alias it is recorded.
+  const languageFramework = type === "backend" ? findLanguageFramework(frameworkId) : undefined;
   // Only an explicit selection is persisted: a missing `language` has always meant Bun.
   const language =
     effectiveLanguageId === undefined
       ? undefined
-      : resolveBackendLanguage(type, effectiveLanguageId);
+      : (languageFramework?.provider ?? resolveBackendLanguage(type, effectiveLanguageId));
   // Likewise a missing backend `framework` has always meant Hono.
   const backendFramework = resolveBackendFramework(
     type,
@@ -754,6 +761,7 @@ export function createServiceJson(
     ...(backendFramework && type !== "mcp" && type !== "agent"
       ? { framework: backendFramework.id }
       : {}),
+    ...(languageFramework ? { framework: languageFramework.id } : {}),
     ...(language ? { language: language.id } : {}),
     ...(type === "agent" && agent ? { agent } : {}),
     ...(type === "frontend" && basePath ? { basePath } : {}),
@@ -1577,7 +1585,7 @@ export const resourceCommand = addProjectOption(
   )
   .option(
     "--framework <id>",
-    "Framework: frontend react (default), vue, svelte, preact, lit, solid, qwik, vanilla, tanstack-router, next; backend hono (default), express, elysia, fastify, nestjs, koa, h3, fastapi (the Python backend), quarkus (the Java backend) (list them with --frameworks); database postgres (default, the shared Flisk Postgres), redis, qdrant, mlflow, mysql, mongodb, clickhouse; queue nats (default), rabbitmq; storage minio (default); mail mailpit (default); payment stripe-mock (default)",
+    "Framework: frontend react (default), vue, svelte, preact, lit, solid, qwik, vanilla, tanstack-router, next; backend hono (default), express, elysia, fastify, nestjs, koa, h3, fastapi (the Python backend), quarkus or spring-boot (the Java backends) (list them with --frameworks); database postgres (default, the shared Flisk Postgres), redis, qdrant, mlflow, mysql, mongodb, clickhouse; queue nats (default), rabbitmq; storage minio (default); mail mailpit (default); payment stripe-mock (default)",
   )
   .option(
     "--frameworks",
@@ -1920,6 +1928,9 @@ export const resourceCommand = addProjectOption(
       // scaffold it names (#548). Another explicit language is a conflict, not a silent switch.
       const aliasLanguage =
         resourceType === "backend" ? backendFrameworkAliasLanguage(frameworkOption) : undefined;
+      // The framework an alias names, kept for the checks and files that depend on which one it was.
+      const languageFrameworkId = aliasLanguage ? frameworkOption?.trim().toLowerCase() : undefined;
+      const languageFramework = findLanguageFramework(languageFrameworkId);
       if (aliasLanguage) {
         if (options.language && options.language.trim().toLowerCase() !== aliasLanguage) {
           resolveBackendFramework(
@@ -1953,7 +1964,8 @@ export const resourceCommand = addProjectOption(
         frameworkOption,
         resourceName,
       );
-      const backendLanguage = resolveBackendLanguage(resourceType, options.language);
+      const backendLanguage =
+        languageFramework?.provider ?? resolveBackendLanguage(resourceType, options.language);
       // A backend on a language that owns its runtime (python, go, rust, node) has no framework to
       // pick: `resolveBackendFramework` rejects that combination, so the prompt only offers the
       // frameworks the resolver accepts.
@@ -1989,7 +2001,7 @@ export const resourceCommand = addProjectOption(
       const scaffoldFrameworkId =
         resourceType === "mcp" || resourceType === "agent"
           ? undefined
-          : (frontendFramework?.id ?? backendFramework?.id);
+          : (frontendFramework?.id ?? backendFramework?.id ?? languageFramework?.id);
 
       let dddEnabled = false;
       if (options.ddd) {
@@ -2485,13 +2497,15 @@ export const resourceCommand = addProjectOption(
             ? DEFAULT_BACKEND_FRAMEWORK
             : existingAppType === "frontend"
               ? DEFAULT_FRONTEND_FRAMEWORK
-              : undefined;
+              : typeof existingRegistrationManifest?.language === "string"
+                ? defaultLanguageFramework(existingRegistrationManifest.language.toLowerCase())
+                : undefined;
       // Only a framework or language the caller typed is judged. Without the flag the command
       // resolves the scaffold's default (React for a frontend, Hono for a Bun backend); that
       // default is not a user choice and must not conflict with what the manifest records.
       const requestedFramework =
         frameworkOption === undefined
-          ? undefined
+          ? languageFrameworkId
           : (scaffoldFrameworkId ?? frameworkOption).toLowerCase();
       // A folder explicitly adopted with --path/--resource-path/--register-existing keeps the
       // runtime its service.json records (see resource-dry-run.test.ts "reports the preserved

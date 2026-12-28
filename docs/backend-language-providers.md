@@ -248,9 +248,19 @@ them. Like Rust it has no live update: Tilt rebuilds the image when `pom.xml` or
   other backends answer without the CORS header.
 - **Without Docker,** `flisk resource api --type backend --language java --local` runs `mvn quarkus:dev`, which picks up an edit on the next request. That needs
   Maven and Java 21 or newer on your computer.
+- **Spring Boot instead:** see the next section.
 - **Why these versions, and why Quarkus first:** see [the Java ADR](design/adr-java-backends.md).
 
 [`examples/one-backend-java`](../examples/one-backend-java/README.md) is the generated service, ready to run.
+
+### Java with Spring Boot
+
+`flisk resource api --type backend --framework spring-boot --stack shop` scaffolds [Spring Boot](https://spring.io/projects/spring-boot) 4.2
+on Java 21 instead of Quarkus: `pom.xml`, `Application.java`, `ApiController.java` (`GET /` and `GET /health`), `LocalFrontendCors.java` (the local
+frontend CORS rule), `application.properties` and a JUnit test. `service.json` records `"language": "java"` and `"framework": "spring-boot"`.
+
+It builds the same `target/app.jar`, so the image, the package cache and the rebuild on change are the ones described above. With `--local` it runs
+`mvn spring-boot:run`, which does not pick up an edit by itself: run `flisk restart api` after one. An existing service keeps its framework: running the command again with the other one is refused, so pick a new name.
 
 ## Node.js
 
@@ -291,8 +301,22 @@ The container must answer `GET /health`, read `PORT` from the environment, and s
    - `scripts/docs/ecosystem.mjs`, then run it: it redraws the README picture and its counts.
 8. Is the language known by its framework's name (FastAPI, Quarkus)? Add that name to `BACKEND_FRAMEWORK_LANGUAGE_ALIASES` in
    `cli/src/backend-frameworks/registry.ts`, so `--framework <name>` picks the language. Add only the framework the scaffold really is.
-9. Check it on a live stack: `LANGUAGE=<id> tests/e2e/resource-types/backend/run.sh all` (Docker, Tilt and a built CLI).
+9. Check it on a live stack: `LANGUAGE=<id> tests/e2e/resource-types/backend/run.sh all` (Docker, Tilt and a built CLI). Add `FRAMEWORK=<framework>`
+   for a second framework.
 10. Update `cli/README.md` and this guide. Run `bun run build`, `bun run typecheck`, `bun run lint`, and `npm test` in `cli/`.
+11. Once it is merged, open its ["Find 10 bugs" issue](contributing/bug-hunt-issue.md). The addition is not finished without it.
+
+### Add a second framework to a language
+
+Spring Boot is the example: Java already had Quarkus. `cli/src/backend-languages/spring-boot.ts` shows the whole change.
+
+1. Write a provider that spreads the language's own (`...javaBackendProvider`) and replaces the label, the dev command and `createFiles`. It must build
+   what the language's image template expects (`target/app.jar` for Java), so the engine needs no change.
+2. Add it to `LANGUAGE_FRAMEWORKS` in `cli/src/backend-languages/registry.ts`, and its id to `BACKEND_FRAMEWORK_LANGUAGE_ALIASES` in
+   `cli/src/backend-frameworks/registry.ts`. `flisk resource`, `flisk create`, the `--frameworks` list and shell completion then offer it.
+3. Do steps 5, 7, 9, 10 and 11 above for it. The language's default framework stays unrecorded in `service.json`, so existing services do not change.
+
+A framework on the Bun runtime is different: it goes in `BACKEND_FRAMEWORKS`.
 
 `flisk resource api --type backend --language python --stack shop` creates a resource. Ids match case-insensitively (`--language Python`). An unknown id fails before any file is written. A legacy `service.json` without `language` stays valid and is not rewritten. `flisk config regenerate` rebuilds project-level config; it does not recreate resource source.
 

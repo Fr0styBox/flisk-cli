@@ -1,0 +1,1 @@
+- `flisk resource <name> --type backend --framework spring-boot` writes a Java 21 service with Spring Boot. `flisk create --backend spring-boot` does the same, and `flisk tool add spring-boot` now adds this service instead of printing manual steps.

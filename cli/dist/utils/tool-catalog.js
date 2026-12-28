@@ -101,15 +101,9 @@ export const TOOL_CATALOG = [
         title: "Spring Boot (Java)",
         group: "backend",
         aliases: ["spring"],
-        status: "manual",
+        status: "resource",
         defaultName: "server",
-        reason: "Flisk's own Java backend is Quarkus (flisk tool add quarkus); a Spring Boot app runs as your own container.",
-        steps: [
-            "curl https://start.spring.io/starter.zip -d dependencies=web,actuator -d name={name} -o {name}.zip && unzip {name}.zip -d {name}",
-            'Add {name}/Dockerfile: FROM eclipse-temurin:21-jdk, WORKDIR /app, COPY . ., CMD ["./mvnw", "spring-boot:run", "-Dspring-boot.run.arguments=--server.port=4080"]',
-            "flisk resource {name} --type bring-your-own --path {name} --port 4080 --health-path /actuator/health",
-            "flisk up",
-        ],
+        args: ["--type", "backend", "--framework", "spring-boot"],
     },
     // Data
     {

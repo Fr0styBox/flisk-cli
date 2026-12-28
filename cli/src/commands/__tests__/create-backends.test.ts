@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { BACKEND_LANGUAGES } from "../../backend-languages/registry.js";
+import { BACKEND_LANGUAGES, findLanguageFramework } from "../../backend-languages/registry.js";
 import { installFakePrograms, runFlisk } from "../../test-support/index.js";
 import { backendCatalog } from "../../utils/create-catalog.js";
 
@@ -32,6 +32,11 @@ const backendChoices = backends.flatMap((language) =>
           flags: ["--language", language.id],
           name: language.id,
         },
+        ...language.extraFrameworks.map((framework) => ({
+          label: `--backend ${framework.id}`,
+          flags: ["--backend", framework.id],
+          name: framework.id,
+        })),
       ],
 );
 
@@ -60,7 +65,9 @@ describe("every backend generator remains selectable and produces a valid local 
       expect(typeof service.command, `${label} command`).toBe("string");
       expect(service).not.toHaveProperty("build");
       // A language with its own package.json runs through its dev script; one without runs its own dev command.
-      const language = BACKEND_LANGUAGES[service.language ?? backends[0]?.id ?? ""];
+      const language =
+        findLanguageFramework(service.framework)?.provider ??
+        BACKEND_LANGUAGES[service.language ?? backends[0]?.id ?? ""];
       if (existsSync(join(api, "package.json"))) {
         const dev = parse(join(api, "package.json")).scripts.dev;
         // The local command follows the script's own package manager (#5403).

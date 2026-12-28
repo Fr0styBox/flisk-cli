@@ -3,6 +3,8 @@
 **Stack:** a real Spring Boot project from the [Spring Initializr](https://start.spring.io) service (Maven, Java, Spring Web
 and Actuator, no database)
 
+For a new service, `flisk resource <name> --type backend --framework spring-boot` writes a Spring Boot app for you. This example is for one you already have.
+
 **Notes:**
 - The project is downloaded from `start.spring.io` at build time with `dependencies=web,actuator`, so the Spring Boot and
   Java-plugin versions are whatever the service offers by default. The build needs network access to it.

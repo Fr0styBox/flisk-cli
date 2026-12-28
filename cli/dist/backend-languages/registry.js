@@ -9,6 +9,7 @@ import { nodeBackendProvider } from "./node.js";
 import { pythonBackendProvider } from "./python.js";
 import { rattleBackendProvider } from "./rattle.js";
 import { rustBackendProvider } from "./rust.js";
+import { springBootProvider } from "./spring-boot.js";
 export const DEFAULT_BACKEND_LANGUAGE = "bun";
 export const BACKEND_LANGUAGES = {
     bun: bunBackendProvider,
@@ -19,6 +20,20 @@ export const BACKEND_LANGUAGES = {
     rattle: rattleBackendProvider,
     java: javaBackendProvider,
 };
+/**
+ * The frameworks a language offers beside its default one, by `--framework` id. Each is a whole scaffold whose `id` is the
+ * language it belongs to, and `service.json` records it as `framework`. The default (Quarkus for Java) records none.
+ */
+export const LANGUAGE_FRAMEWORKS = {
+    "spring-boot": springBootProvider,
+};
+/** The extra framework an id names, or undefined for any other id. */
+export function findLanguageFramework(frameworkId) {
+    const id = frameworkId?.trim().toLowerCase();
+    return id !== undefined && Object.hasOwn(LANGUAGE_FRAMEWORKS, id)
+        ? { id, provider: LANGUAGE_FRAMEWORKS[id] }
+        : undefined;
+}
 export function getBackendLanguage(languageId) {
     const id = (languageId ?? DEFAULT_BACKEND_LANGUAGE).trim().toLowerCase();
     const provider = Object.hasOwn(BACKEND_LANGUAGES, id) ? BACKEND_LANGUAGES[id] : undefined;

@@ -29,6 +29,7 @@ This recipe is for a web page framework. For an API framework or a new language 
 4. Add CLI scaffold tests in `cli/src/commands/__tests__/resource-frameworks-e2e.test.ts` and Starlark generator checks in `frontend-vite-generator.test.ts`. Verify dependencies, `service.json.framework`, entry files, both generated Vite configs, and absence of root `vite.config.ts`. Keep tests for omitted-framework React output, legacy manifests, unknown ids, and non-frontend rejection.
 5. Add the display name to `FRONTEND_LABELS` in `scripts/docs/ecosystem.mjs` and run that script: it redraws the README picture and its counts. Name the live suite that covers the framework in `tests/e2e/axes.json`.
 6. Update `cli/README.md` and this guide with the new selection example. Run `npm run build`, `npm run typecheck`, `npm run lint`, and `npm test` in `cli/`. CI runs the same checks, including provider tests, in its existing jobs.
+7. Once it is merged, open its ["Find 10 bugs" issue](contributing/bug-hunt-issue.md). The addition is not finished without it.
 
 Create a resource with `flisk resource web --type frontend --framework <id> --stack app`. Ids are matched case-insensitively (`--framework Vue` selects `vue`). An unknown id fails before resource files are written. A legacy frontend `service.json` without `framework` continues to use React and is not rewritten just to add the field. `flisk config regenerate` rebuilds project-level master config; it does not recreate resource source files.
 

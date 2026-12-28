@@ -296,6 +296,35 @@ describe("flisk resource --language", () => {
     expect(service("java-api").featuresEnabled).not.toContain("prisma");
   }, 15000);
 
+  it("scaffolds Spring Boot for Java, records it as the framework, and refuses to turn it into Quarkus", () => {
+    const create = (name: string, ...flags: string[]) =>
+      flisk(
+        ["resource", name, "--type", "backend", ...flags, "--stack", "shop", "--yes", "--json"],
+        projectRoot,
+      );
+    const created = create("spring-api", "--framework", "Spring-Boot");
+    expect(created.status, created.stderr).toBe(0);
+    expect(JSON.parse(created.stdout).data).toMatchObject({
+      framework: "spring-boot",
+      language: "java",
+    });
+    expect(service("spring-api")).toMatchObject({
+      framework: "spring-boot",
+      language: "java",
+      healthCheckPath: "/health",
+      dev: { command: "mvn spring-boot:run" },
+    });
+    expect(service("spring-api")).not.toHaveProperty("build");
+    expect(readFileSync(join(dir("spring-api"), "pom.xml"), "utf-8")).toContain(
+      "spring-boot-starter-parent",
+    );
+    expect(existsSync(join(dir("spring-api"), "Dockerfile"))).toBe(false);
+
+    expect(create("spring-api", "--framework", "spring-boot").status).toBe(0);
+    expect(create("spring-api", "--framework", "quarkus").status).toBe(1);
+    expect(create("other-api", "--language", "go", "--framework", "spring-boot").status).toBe(1);
+  }, 30000);
+
   it("scaffolds Node with node:http, node:test, and no Dockerfile of its own", () => {
     const root = scaffoldBackend("node", "node-api");
     // The generated Dockerfile copies package*.json into an empty directory and runs `npm ci`, which fails without a
